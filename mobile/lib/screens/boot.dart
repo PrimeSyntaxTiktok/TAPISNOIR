@@ -332,6 +332,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
   late final _name = TextEditingController(text: app.profile.name);
   late String _avatar = app.profile.equipped['avatar']!;
   String? _err;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -339,10 +340,18 @@ class _ProfileSetupState extends State<ProfileSetup> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final n = _name.text.trim();
     if (!Cloud.namePattern.hasMatch(n)) return setState(() => _err = errText('nameFormat'));
     if (maskInsults(n) != n) return setState(() => _err = errText('nameRefused'));
+    // Déjà connecté : le pseudo est réservé en ligne tout de suite.
+    if (app.cloud.state == CloudState.needName) {
+      setState(() => _busy = true);
+      final e = await app.cloud.claimName(n);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (e == 'nameTaken') return setState(() => _err = errText('nameTaken'));
+    }
     app.profile
       ..name = n
       ..equipped['avatar'] = _avatar
@@ -355,7 +364,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
   Widget build(BuildContext context) => Screen(
     title: tr('Ton profil', 'Your profile'),
     maxWidth: 480,
-    bottom: Btn(tr('C’EST PARTI', 'LET’S GO'), _save, size: 21, height: 60),
+    bottom: Btn(tr('C’EST PARTI', 'LET’S GO'), _save, busy: _busy, size: 21, height: 60),
     child: Column(
       children: [
         const SizedBox(height: 8),
@@ -384,13 +393,14 @@ class _ProfileSetupState extends State<ProfileSetup> {
                 ),
           ],
         ),
-        if (!app.settings.introDone) ...[
+        if (!app.settings.introDone && !app.cloud.signedIn) ...[
           const SizedBox(height: 20),
           Btn(
             tr('J’ai déjà un compte', 'I already have an account'),
             () async {
               final ok = await go<bool>(context, const LoginScreen());
-              if (ok == true && context.mounted && app.profile.name.isNotEmpty) Navigator.pop(context, true);
+              if (ok != true || !mounted) return;
+              app.profile.name.isNotEmpty ? Navigator.pop(this.context, true) : setState(() {});
             },
             color: C.panel2,
             size: 16,

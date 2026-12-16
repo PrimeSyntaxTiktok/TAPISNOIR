@@ -78,6 +78,25 @@ class PaintBox extends StatelessWidget {
   );
 }
 
+/// Logo Google officiel, en quatre couleurs (carré de 48 unités ramené à 100).
+void googleMark(Canvas c, Rect r) {
+  c.save();
+  c.translate(r.left, r.top);
+  c.scale(r.width / 48);
+  for (final (color, d) in const [
+    (
+      0xFFFFC107,
+      'M43.6 20.5 L42 20.5 L42 20 L24 20 L24 28 L35.3 28 C33.7 32.7 29.2 36 24 36 C17.4 36 12 30.6 12 24 C12 17.4 17.4 12 24 12 C27.1 12 29.8 13.2 31.9 15.1 L37.6 9.4 C34 6.1 29.3 4 24 4 C12.9 4 4 12.9 4 24 C4 35.1 12.9 44 24 44 C35.1 44 44 35.1 44 24 C44 22.7 43.9 21.6 43.6 20.5 Z',
+    ),
+    (0xFFFF3D00, 'M6.3 14.7 L12.9 19.5 C14.7 15.1 19 12 24 12 C27.1 12 29.8 13.2 31.9 15.1 L37.6 9.4 C34 6.1 29.3 4 24 4 C16.3 4 9.7 8.3 6.3 14.7 Z'),
+    (0xFF4CAF50, 'M24 44 C29.2 44 33.9 42 37.4 38.8 L31.2 33.6 C29.2 35.1 26.7 36 24 36 C18.8 36 14.4 32.7 12.7 28 L6.2 33 C9.5 39.6 16.2 44 24 44 Z'),
+    (0xFF1976D2, 'M43.6 20.5 L42 20.5 L42 20 L24 20 L24 28 L35.3 28 C34.5 30.2 33.1 32.2 31.2 33.6 L37.4 38.8 C37 39.2 44 34 44 24 C44 22.7 43.9 21.6 43.6 20.5 Z'),
+  ]) {
+    c.drawPath(svg(d), Paint()..color = Color(color));
+  }
+  c.restore();
+}
+
 class _P extends CustomPainter {
   _P(this.id, this.f);
   final String id;

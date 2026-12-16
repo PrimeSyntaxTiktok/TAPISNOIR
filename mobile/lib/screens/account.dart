@@ -1,4 +1,4 @@
-/// Compte facultatif : invité, e-mail, pseudo unique, export, suppression.
+/// Compte facultatif : Google, invité, e-mail, pseudo unique, export, suppression.
 library;
 
 import 'dart:async';
@@ -60,6 +60,29 @@ Future<bool> askName(BuildContext context) async {
   return r ?? false;
 }
 
+/// Connexion Google, ou sauvegarde du compte invité. Vrai si le joueur est connecté.
+Future<bool> googleFlow(BuildContext context) async {
+  var ok = await app.cloud.googleSignIn();
+  if (!context.mounted) return false;
+  if (!ok && app.cloud.lastError == 'GOOGLE_TAKEN') {
+    final yes = await confirm(
+      context,
+      tr('Passer sur ce compte Google ?', 'Switch to this Google account?'),
+      tr('Continuer', 'Continue'),
+      color: C.blue,
+      text: tr(
+        'Il existe déjà. La meilleure progression est gardée, les amis du compte invité sont perdus.',
+        'It already exists. The best progress is kept, the guest account’s friends are lost.',
+      ),
+    );
+    if (!yes) return false;
+    ok = await app.cloud.switchToGoogle();
+  }
+  final e = app.cloud.lastError;
+  if (!ok && e != 'cancelled') toast(errText(e ?? 'network'), color: C.red);
+  return ok;
+}
+
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
   @override
@@ -71,6 +94,13 @@ class _AccountScreenState extends State<AccountScreen> {
     final ok = await app.cloud.guestSignIn();
     if (!mounted) return;
     if (!ok) return toast(errText(app.cloud.lastError ?? 'network'), color: C.red);
+    await _name();
+  }
+
+  Future<void> _google() async {
+    final link = app.cloud.signedIn;
+    if (!await googleFlow(context) || !mounted) return;
+    if (link && app.cloud.online) return toast(tr('Compte sauvegardé', 'Account secured'), color: C.green);
     await _name();
   }
 
@@ -156,14 +186,20 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             gap(18),
             if (!c.signedIn) ...[
-              Btn(tr('JOUER EN INVITÉ', 'PLAY AS GUEST'), _guest, busy: c.state == CloudState.connecting, size: 20, height: 60),
+              Btn(tr('CONTINUER AVEC GOOGLE', 'CONTINUE WITH GOOGLE'), _google, busy: c.state == CloudState.connecting, paint: googleMark, color: C.white, size: 20, height: 60),
               gap(),
-              Btn(tr('E-MAIL', 'EMAIL'), _login, icon: Icons.mail_rounded, color: C.violet, size: 20, height: 60),
+              Btn(tr('JOUER EN INVITÉ', 'PLAY AS GUEST'), c.state == CloudState.connecting ? null : _guest, size: 20, height: 60),
+              gap(),
+              Btn(tr('E-MAIL', 'EMAIL'), c.state == CloudState.connecting ? null : _login, icon: Icons.mail_rounded, color: C.panel2, size: 20, height: 60),
             ] else ...[
               if (c.state == CloudState.needName) ...[Btn(tr('CHOISIR MON PSEUDO', 'CHOOSE MY NAME'), _name), gap()],
               if (c.state == CloudState.offline || c.state == CloudState.unavailable) ...[Btn(tr('RÉESSAYER', 'RETRY'), () => unawaited(c.retry())), gap()],
               if (c.online) ...[
-                if (c.guest) ...[Btn(tr('SAUVEGARDER AVEC UN E-MAIL', 'SECURE WITH AN EMAIL'), () => go(context, const LoginScreen(signUp: true)), icon: Icons.mail_rounded, color: C.violet), gap()],
+                if (c.guest) ...[Btn(tr('SAUVEGARDER AVEC GOOGLE', 'SECURE WITH GOOGLE'), session != null ? null : _google, paint: googleMark, color: C.white), gap()],
+                if (c.guest) ...[
+                  Btn(tr('SAUVEGARDER AVEC UN E-MAIL', 'SECURE WITH AN EMAIL'), session != null ? null : () => go(context, const LoginScreen(signUp: true)), icon: Icons.mail_rounded, color: C.violet),
+                  gap(),
+                ],
                 Btn(tr('Changer de pseudo', 'Change name'), () => askName(context), color: C.panel2, icon: Icons.edit_rounded),
                 gap(),
               ],
@@ -177,7 +213,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               context,
                               tr('Quitter le compte invité ?', 'Leave the guest account?'),
                               tr('Se déconnecter', 'Sign out'),
-                              text: tr('Sans e-mail, tu ne pourras plus y revenir.', 'Without an email you can’t get back in.'),
+                              text: tr('Sans Google ni e-mail, tu ne pourras plus y revenir.', 'Without Google or an email you can’t get back in.'),
                             )) {
                           return;
                         }
@@ -226,6 +262,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _google() async {
+    if (await googleFlow(context) && mounted) Navigator.pop(context, true);
+  }
+
   Future<void> _go() async {
     final m = _mail.text.trim(), p = _pass.text;
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(m)) return setState(() => _err = errText('INVALID_EMAIL'));
@@ -252,6 +292,8 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 8),
+          Btn(tr('CONTINUER AVEC GOOGLE', 'CONTINUE WITH GOOGLE'), _busy ? null : _google, paint: googleMark, color: C.white, size: 20, height: 60),
+          const SizedBox(height: 24),
           if (!widget.signUp) ...[
             Choice({false: tr('Connexion', 'Sign in'), true: tr('Inscription', 'Sign up')}, _up, (v) => setState(() => _up = v), height: 46),
             const SizedBox(height: 16),

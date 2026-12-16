@@ -26,6 +26,7 @@ void main() => runZonedGuarded(
       }
     });
     Native.onLink = (code) => app.pendingJoin.value = code;
+    Native.onAuth = (url) => app.cloud.googleReturn(url);
     unawaited(Native.init());
     runApp(const CardChaos());
   },

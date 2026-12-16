@@ -105,18 +105,21 @@ class Firebase {
   Future<Map<dynamic, dynamic>> _auth(String method, Map<String, dynamic> body) async =>
       await _json('POST', Uri.parse('${config.authHost}/v1/accounts:$method?key=${config.apiKey}'), body) as Map;
 
-  AuthSession _store(Map<dynamic, dynamic> j, {String? email}) {
-    final s = AuthSession(
-      j['localId'] as String,
-      j['idToken'] as String,
-      j['refreshToken'] as String,
-      DateTime.now().add(Duration(seconds: int.parse('${j['expiresIn'] ?? 3600}') - 120)),
-      email: email ?? j['email'] as String?,
-    );
+  static AuthSession _read(Map<dynamic, dynamic> j, {String? email}) => AuthSession(
+    j['localId'] as String,
+    j['idToken'] as String,
+    j['refreshToken'] as String,
+    DateTime.now().add(Duration(seconds: int.parse('${j['expiresIn'] ?? 3600}') - 120)),
+    email: email ?? j['email'] as String?,
+  );
+
+  AuthSession use(AuthSession s) {
     session = s;
     onSession?.call(s);
     return s;
   }
+
+  AuthSession _store(Map<dynamic, dynamic> j, {String? email}) => use(_read(j, email: email));
 
   Future<AuthSession> signInGuest() async => _store(await _auth('signUp', {'returnSecureToken': true}));
 
@@ -127,6 +130,24 @@ class Firebase {
     await _auth('signInWithPassword', {'email': email, 'password': password, 'returnSecureToken': true}),
     email: email,
   );
+
+  /// Ouvre une session Google sans remplacer la session en cours.
+  Future<AuthSession> googleSession(String googleToken) async => _read(await _google(googleToken));
+
+  Future<AuthSession> signInGoogle(String googleToken) async => _store(await _google(googleToken));
+
+  /// Rattache Google au compte invité : même identifiant, rien n'est perdu.
+  Future<AuthSession> linkGoogle(String googleToken) async {
+    final r = await _google(googleToken, await idToken());
+    return _store({...r, 'refreshToken': r['refreshToken'] ?? session!.refreshToken});
+  }
+
+  Future<Map<dynamic, dynamic>> _google(String googleToken, [String? linkTo]) => _auth('signInWithIdp', {
+    'postBody': 'id_token=${Uri.encodeQueryComponent(googleToken)}&providerId=google.com',
+    'requestUri': 'http://localhost',
+    'returnSecureToken': true,
+    'idToken': ?linkTo,
+  });
 
   /// Transforme le compte invité en compte permanent : même identifiant, rien n'est perdu.
   Future<AuthSession> linkEmail(String email, String password) async {

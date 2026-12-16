@@ -21,6 +21,10 @@ const FirebaseConfig _prod = FirebaseConfig(
 const String _emulator = String.fromEnvironment('FB_EMULATOR');
 final FirebaseConfig firebaseConfig = _emulator.isEmpty ? _prod : FirebaseConfig.emulator('demo-cardchaos', host: _emulator);
 
+/// Google interdit la connexion dans une fenêtre intégrée : cette page s'ouvre dans le navigateur,
+/// puis rend le jeton Google au jeu par un lien `cardchaos://auth`.
+const String _googlePage = 'https://primesyntaxtiktok.github.io/CARDCHAOS/auth.html';
+
 /// État de la connexion au service en ligne.
 enum CloudState { signedOut, connecting, ready, needName, offline, unavailable, banned }
 
@@ -88,7 +92,15 @@ class Cloud extends ChangeNotifier {
   void start(Map<String, dynamic>? session, Map<String, dynamic> cache) {
     _syncedAt = cache['at'] as int? ?? 0;
     unawaited(loadConfig());
-    if (session != null) unawaited(_run(() => fb.resume(session)));
+    unawaited(_resume(session));
+  }
+
+  Future<void> _resume(Map<String, dynamic>? session) async {
+    if (session != null) await _run(() => fb.resume(session));
+    _started = true;
+    final u = _early;
+    _early = null;
+    if (u != null) await googleReturn(u);
   }
 
   Future<void> loadConfig() async {
@@ -155,6 +167,60 @@ class Cloud extends ChangeNotifier {
   Future<bool> guestSignIn() => _run(fb.signInGuest);
   Future<bool> signIn(String email, String password) => _run(() => fb.signIn(email, password));
   Future<bool> signUp(String email, String password) => _run(() => signedIn && guest ? fb.linkEmail(email, password) : fb.signUp(email, password));
+
+  // Google : `state` relie le retour du navigateur à la demande faite par ce téléphone.
+  Completer<bool>? _google;
+  Uri? _early;
+  String? _googleToken;
+  bool _started = false;
+
+  /// Ouvre le navigateur. Répond quand le joueur revient, faux s'il recommence entre-temps.
+  Future<bool> googleSignIn() async {
+    final r = Random.secure();
+    final state = [for (var i = 0; i < 32; i++) r.nextInt(16).toRadixString(16)].join();
+    lastError = 'cancelled';
+    _google?.complete(false);
+    final wait = _google = Completer<bool>();
+    app.store('google', {'state': state});
+    await Native.openUrl('$_googlePage?state=$state&lang=${app.settings.lang}');
+    return wait.future;
+  }
+
+  Future<void> googleReturn(Uri u) async {
+    if (!_started) {
+      _early = u;
+      return;
+    }
+    final state = u.queryParameters['state'], token = u.queryParameters['id'];
+    if (state == null || token == null || state != app.read('google')?['state']) return;
+    app.store('google', null);
+    final ok = signedIn && guest ? await _link(token) : signedIn || await _run(() => fb.signInGoogle(token));
+    final wait = _google;
+    _google = null;
+    wait?.complete(ok);
+  }
+
+  Future<bool> _link(String token) async {
+    try {
+      await fb.linkGoogle(token);
+      notifyListeners();
+      return true;
+    } on FirebaseFailure catch (e) {
+      final taken = e.code == 'FEDERATED_USER_ID_ALREADY_LINKED' || e.code == 'EMAIL_EXISTS';
+      lastError = taken ? 'GOOGLE_TAKEN' : e.code;
+      _googleToken = taken ? token : null;
+      return false;
+    }
+  }
+
+  /// Le compte Google existe déjà : il remplace le compte invité, qui est effacé. Comme à toute première connexion, la meilleure progression est gardée.
+  Future<bool> switchToGoogle() => _run(() async {
+    final s = await fb.googleSession(_googleToken!);
+    _googleToken = null;
+    await _wipe();
+    await fb.deleteAuthAccount();
+    fb.use(s);
+  });
 
   Future<String?> resetPassword(String email) async {
     try {
@@ -302,6 +368,7 @@ class Cloud extends ChangeNotifier {
     }
     _watches.clear();
     _presence?.cancel();
+    _push?.cancel();
   }
 
   void _reset(CloudState s) {
@@ -392,19 +459,24 @@ class Cloud extends ChangeNotifier {
     'profile': app.profile.toJson(),
   });
 
+  Future<void> _wipe() async {
+    final uid = fb.uid, now = DateTime.now();
+    await fb.update('', {
+      for (final f in friends.keys) ...{'friends/$uid/$f': null, 'friends/$f/$uid': null},
+      for (final r in requests.keys) 'requests/$uid/$r': null,
+      for (final b in ['all', 'rating', weekKey(now), monthKey(now), seasonKey(now)]) 'boards/$b/$uid': null,
+      'blocks/$uid': null, 'private/$uid': null, 'presence/$uid': null, 'clock/$uid': null, 'users/$uid': null, //
+      if (cloudName.isNotEmpty) 'names/${cloudName.toLowerCase()}': null,
+    });
+  }
+
+  /// Efface tout ce que le jeu sait du joueur. L'identité Google ou e-mail sert aussi à d'autres
+  /// applications du même projet Firebase : seule celle d'un invité est supprimée.
   Future<String?> deleteAccount() async {
     if (fb.session == null) return null;
-    final uid = fb.uid;
     try {
-      final now = DateTime.now();
-      await fb.update('', {
-        for (final f in friends.keys) ...{'friends/$uid/$f': null, 'friends/$f/$uid': null},
-        for (final r in requests.keys) 'requests/$uid/$r': null,
-        for (final b in ['all', 'rating', weekKey(now), monthKey(now), seasonKey(now)]) 'boards/$b/$uid': null,
-        'blocks/$uid': null, 'private/$uid': null, 'presence/$uid': null, 'clock/$uid': null, 'users/$uid': null, //
-        if (cloudName.isNotEmpty) 'names/${cloudName.toLowerCase()}': null,
-      });
-      await fb.deleteAuthAccount();
+      await _wipe();
+      guest ? await fb.deleteAuthAccount() : fb.signOut();
       return null;
     } on FirebaseFailure catch (e) {
       return e.code;

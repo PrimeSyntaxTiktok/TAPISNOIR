@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 abstract final class Native {
   static const _ch = MethodChannel('cardchaos/native');
   static void Function(String code)? onLink;
+  static void Function(Uri url)? onAuth;
 
   static Future<T?> _call<T>(String m, [Object? a]) async {
     try {
@@ -25,6 +26,11 @@ abstract final class Native {
   }
 
   static void _link(String? url) {
+    if (url != null && url.startsWith('cardchaos://auth')) {
+      final u = Uri.tryParse(url);
+      if (u != null) onAuth?.call(u);
+      return;
+    }
     final code = url == null ? null : roomCodeOf(url);
     if (code != null) onLink?.call(code);
   }

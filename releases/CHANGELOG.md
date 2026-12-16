@@ -1,5 +1,11 @@
 # Historique
 
+## 1.1.0
+- Connexion avec Google, y compris pour sauvegarder un compte invité.
+- Le pseudo choisi à la première connexion est réservé en ligne tout de suite.
+- Supprimer son compte efface les données du jeu sans toucher à l'identité Google.
+- Messages de connexion plus clairs.
+
 ## 1.0.0
 Première version.
 - Paquet de 80 cartes, 9 modes de table et la Coupe du Chaos.
