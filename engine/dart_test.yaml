@@ -1,0 +1,7 @@
+tags:
+  firebase:
+    skip: "Lancer tools/test_firebase.sh (émulateurs requis)"
+presets:
+  firebase:
+    include_tags: firebase
+    run_skipped: true

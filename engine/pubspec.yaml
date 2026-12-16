@@ -1,0 +1,11 @@
+name: chaos_engine
+description: Moteur de règles, bots et arbitre de salon de CARD CHAOS (Dart pur, sans interface).
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  crypto: ^3.0.6
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^6.0.0

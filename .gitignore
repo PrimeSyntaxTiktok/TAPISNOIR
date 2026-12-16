@@ -1,0 +1,27 @@
+# Secrets : jamais dans le dépôt
+signing/
+*.jks
+*.keystore
+key.properties
+.env*
+google-services.json
+*serviceAccount*.json
+
+# Produits de compilation
+build/
+.dart_tool/
+.gradle/
+.kotlin/
+local.properties
+.flutter-plugins*
+GeneratedPluginRegistrant.*
+releases/*.apk
+releases/*.aab
+*-debug.log
+firebase-export-*/
+node_modules/
+
+# Éditeurs
+.idea/
+*.iml
+.vscode/
