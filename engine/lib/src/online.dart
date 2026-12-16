@@ -9,6 +9,7 @@ import 'dart:math';
 import 'client.dart';
 import 'config.dart';
 import 'firebase.dart';
+import 'host.dart';
 import 'room.dart';
 
 const String _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -19,13 +20,7 @@ String newRoomCode([Random? r]) {
 }
 
 class LobbyInfo {
-  LobbyInfo(this.code, Map<dynamic, dynamic> j)
-    : host = '${j['hn']}',
-      mode = '${j['mode']}',
-      players = j['n'] as int,
-      seats = j['seats'] as int,
-      ranked = j['rk'] == true,
-      at = j['at'] as int;
+  LobbyInfo(this.code, Map<dynamic, dynamic> j) : host = '${j['hn']}', mode = '${j['mode']}', players = j['n'] as int, seats = j['seats'] as int, ranked = j['rk'] == true, at = j['at'] as int;
   final String code, host, mode;
   final int players, seats, at;
   final bool ranked;
@@ -75,13 +70,7 @@ class OnlineLink implements RoomLink {
 
   // ------------------------------------------------------------ Ouverture
 
-  static Future<OnlineLink> create(
-    Firebase fb,
-    RulesConfig config, {
-    bool isPublic = false,
-    bool ranked = false,
-    OnlineTimings timings = const OnlineTimings(),
-  }) async {
+  static Future<OnlineLink> create(Firebase fb, RulesConfig config, {bool isPublic = false, bool ranked = false, OnlineTimings timings = const OnlineTimings()}) async {
     await fb.syncClock('clock/${fb.uid}');
     for (var attempt = 0; ; attempt++) {
       final code = newRoomCode();
@@ -94,7 +83,12 @@ class OnlineLink implements RoomLink {
       final l = OnlineLink._(fb, code, timings);
       await l._startHost(
         await HostIsolate.spawn(
-          hostId: fb.uid, code: code, config: config, isPublic: isPublic, ranked: ranked, snapshots: true, //
+          hostId: fb.uid,
+          code: code,
+          config: config,
+          isPublic: isPublic,
+          ranked: ranked,
+          snapshots: true, //
         ),
       );
       l._listen();
@@ -130,10 +124,7 @@ class OnlineLink implements RoomLink {
   Future<void> _pulse() async {
     if (_closed) return;
     try {
-      await fb.update(_root, {
-        'beat/$myId': Firebase.timestamp,
-        if (hosting) 'live/at': Firebase.timestamp,
-      });
+      await fb.update(_root, {'beat/$myId': Firebase.timestamp, if (hosting) 'live/at': Firebase.timestamp});
       if (hosting) {
         _checkBeats();
         _publishLobby();
@@ -200,7 +191,11 @@ class OnlineLink implements RoomLink {
       final s = await fb.get('$_root/snap');
       if (s is! String || _closed) throw const FirebaseFailure('roomNotFound');
       final h = await HostIsolate.spawn(
-        hostId: myId, code: code, config: const RulesConfig(), snapshots: true, restore: jsonDecode(s) as Map, //
+        hostId: myId,
+        code: code,
+        config: const RulesConfig(),
+        snapshots: true,
+        restore: jsonDecode(s) as Map, //
       );
       await _startHost(h);
       h.announce();

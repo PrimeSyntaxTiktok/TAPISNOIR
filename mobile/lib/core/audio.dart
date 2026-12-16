@@ -4,9 +4,11 @@ library;
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'native.dart';
 
 final GameAudio audio = GameAudio();
 
@@ -20,6 +22,8 @@ class GameAudio {
 
   double get _musicVol => app.settings.master * app.settings.music * 0.6;
   double get _sfxVol => app.settings.master * app.settings.sfx;
+
+  static String _file(String name) => 'sounds/$name.${Native.ogg ? 'ogg' : 'mp3'}';
 
   /// Coupe toute sortie (tests automatiques).
   void disable() => _ok = false;
@@ -58,7 +62,7 @@ class GameAudio {
     if (!_ok || _track == track) return;
     _track = track;
     if (_musicVol <= 0 || _paused) return;
-    unawaited(_music.play(AssetSource('sounds/$track.ogg'), volume: _musicVol).catchError((Object _) {}));
+    unawaited(_music.play(AssetSource(_file(track)), volume: _musicVol).catchError((Object _) {}));
   }
 
   void play(String name, {double volume = 1}) {
@@ -67,7 +71,7 @@ class GameAudio {
     if (l != null && now.difference(l).inMilliseconds < 45) return;
     _last[name] = now;
     final p = _pool[_next = (_next + 1) % _pool.length];
-    unawaited(p.play(AssetSource('sounds/$name.ogg'), volume: (_sfxVol * volume).clamp(0, 1)).catchError((Object _) {}));
+    unawaited(p.play(AssetSource(_file(name)), volume: (_sfxVol * volume).clamp(0, 1)).catchError((Object _) {}));
   }
 
   void tap() {
@@ -77,12 +81,23 @@ class GameAudio {
 
   /// 0 = léger, 1 = moyen, 2 = fort.
   void buzz(int strength) {
-    if (!app.settings.vibration) return;
+    if (!app.settings.vibration || Native.pc) return;
     unawaited(switch (strength) {
       0 => HapticFeedback.selectionClick(),
       1 => HapticFeedback.mediumImpact(),
       _ => HapticFeedback.heavyImpact(),
     });
+  }
+
+  bool _unlocked = !kIsWeb;
+
+  /// Un navigateur ne laisse jouer du son qu'après un premier clic.
+  void unlock() {
+    if (_unlocked || !_ok || _track == null) return;
+    _unlocked = true;
+    final t = _track!;
+    _track = null;
+    music(t);
   }
 
   void pause() {

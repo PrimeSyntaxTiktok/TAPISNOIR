@@ -1,17 +1,17 @@
-/// Mises à jour depuis les releases GitHub : téléchargement HTTPS, empreinte SHA-256,
-/// contrôle de la signature, puis installation confirmée par Android.
+/// Mises à jour depuis les releases GitHub. Android : téléchargement HTTPS, empreinte SHA-256,
+/// contrôle de la signature, puis installation confirmée par Android. Windows : l'application
+/// télécharge seule, le jeu suit l'avancement. Navigateur : la page est toujours à jour.
 library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'app.dart';
 import 'native.dart';
+import 'package_io.dart' if (dart.library.js_interop) 'package_web.dart';
 
 enum UpdateStep { idle, checking, upToDate, available, downloading, ready, failed }
 
@@ -42,8 +42,30 @@ class Updater extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Application Windows : suit le téléchargement fait en arrière-plan.
+  void _desktop(Map<String, dynamic> s) {
+    latest = '${s['version'] ?? latest}';
+    progress = (s['percent'] as num? ?? 0) / 100;
+    _set(switch (s['status']) {
+      'checking' => UpdateStep.checking,
+      'downloading' => UpdateStep.downloading,
+      'ready' => UpdateStep.ready,
+      'error' => UpdateStep.failed,
+      'uptodate' => UpdateStep.upToDate,
+      _ => UpdateStep.idle,
+    }, s['status'] == 'error' ? 'manual' : '');
+  }
+
+  bool _linked = false;
+
   Future<void> check() async {
     if (step == UpdateStep.checking || step == UpdateStep.downloading) return;
+    if (kIsWeb) {
+      if (!Native.desktop) return _set(UpdateStep.upToDate);
+      if (!_linked) Native.onUpdate(_desktop);
+      _linked = true;
+      return Native.checkUpdate();
+    }
     _set(UpdateStep.checking);
     try {
       final r = await http.get(Uri.parse('https://api.github.com/repos/${Brand.repo}/releases/latest'), headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 12));
@@ -75,49 +97,26 @@ class Updater extends ChangeNotifier {
     if (!url.startsWith('https://') || !sums.startsWith('https://')) return _set(UpdateStep.failed, 'integrity');
     progress = 0;
     _set(UpdateStep.downloading);
-    final client = http.Client();
-    final file = File('$dir/$_asset');
+    var shown = 0.0;
     try {
-      final expected = LineSplitter.split((await client.get(Uri.parse(sums))).body)
-          .map((l) => l.trim().split(RegExp(r'\s+\*?')))
-          .where((p) => p.length == 2 && p[1] == _asset)
-          .firstOrNull
-          ?.first
-          .toLowerCase();
-      if (expected == null) return _set(UpdateStep.failed, 'integrity');
-      final r = await client.send(http.Request('GET', Uri.parse(url)));
-      if (r.statusCode != 200) return _set(UpdateStep.failed, 'http');
-      final out = file.openWrite();
-      var got = 0, shown = 0.0;
-      final total = r.contentLength ?? 0;
-      await for (final c in r.stream.timeout(const Duration(seconds: 30))) {
-        out.add(c);
-        got += c.length;
-        if (total > 0) progress = got / total;
-        if (progress - shown > 0.01) {
-          shown = progress;
-          notifyListeners();
-        }
-      }
-      await out.close();
-      final digest = (await sha256.bind(file.openRead()).first).toString();
-      if (digest != expected || !await Native.sameSignature(file.path)) {
-        await file.delete();
-        return _set(UpdateStep.failed, 'integrity');
-      }
-      _file = file.path;
+      _file = await fetchPackage(url, sums, dir, _asset, (p) {
+        progress = p;
+        if (p - shown < 0.01) return;
+        shown = p;
+        notifyListeners();
+      });
       _set(UpdateStep.ready);
       await install();
+    } on PackageError catch (e) {
+      _set(UpdateStep.failed, e.code);
     } on Object {
-      if (file.existsSync()) file.deleteSync();
       _set(UpdateStep.failed, 'network');
-    } finally {
-      client.close();
     }
   }
 
   /// Ouvre l'installateur Android, qui demande toujours la confirmation du joueur.
   Future<void> install() async {
+    if (kIsWeb) return Native.installUpdate();
     if (_file == null) return;
     final r = await Native.install(_file!);
     if (r == 'error') _set(UpdateStep.failed, 'manual');

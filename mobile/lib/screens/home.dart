@@ -15,7 +15,9 @@ import '../game/game_screen.dart';
 import '../game/parts.dart';
 import '../ui/art.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
+import 'account.dart';
 import 'play.dart';
 import 'profile.dart';
 import 'rewards.dart';
@@ -93,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           listenable: Listenable.merge([app, app.cloud, updater]),
           builder: (_, _) => LayoutBuilder(
             builder: (_, box) {
+              if (pcNav.shown) return _pc(box);
               final wide = box.maxWidth > box.maxHeight * 1.05;
               final logo = AnimatedBuilder(
                 animation: _spin,
@@ -159,6 +162,110 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       ),
     ),
   );
+
+  Widget _pc(BoxConstraints box) {
+    final now = DateTime.now(), c = app.cloud;
+    final friends = c.friends.values.toList()..sort((a, b) => (a.status == 'off' ? 1 : 0) - (b.status == 'off' ? 1 : 0));
+    final button = box.maxHeight > 760 ? 64.0 : 54.0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: _news() ?? const SizedBox()),
+              const SizedBox(width: 16),
+              Panel(cut: 10, pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), color: const Color(0xFF1B2440), onTap: () => pcNav.open('shop'), child: Coins(app.profile.coins)),
+              const SizedBox(width: 10),
+              IconBtn(Icons.notifications_rounded, () => go(context, const NotificationsScreen()), label: 'Notifications', badge: c.alerts),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: AnimatedBuilder(
+                                animation: _spin,
+                                builder: (_, _) => LogoView(width: 640, turn: _spin.value * 2 * pi),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (app.savedGame != null) ...[
+                            SizedBox(
+                              width: 440,
+                              child: Btn(tr('REPRENDRE LA PARTIE', 'RESUME GAME'), _resume, icon: Icons.history_rounded, color: C.gold, height: button, size: 18),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          SizedBox(
+                            width: 440,
+                            child: Pulse(
+                              child: Btn(tr('JOUER', 'PLAY'), () => pcNav.open('play'), size: 40, height: button * 1.4, color: C.red, icon: Icons.play_arrow_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              for (final (i, (t, k, f)) in [
+                                (tr('PARTIE PRIVÉE', 'PRIVATE GAME'), C.violet, () => go(context, const CreateRoomScreen())),
+                                (tr('REJOINDRE', 'JOIN'), C.blue, () => go(context, const JoinScreen())),
+                                (tr('HORS LIGNE', 'OFFLINE'), const Color(0xFF12976A), () => go(context, const OfflineScreen())),
+                              ].indexed)
+                                Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
+                                    child: Btn(t, f, height: button, size: 17, color: k),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (box.maxWidth > 980) ...[
+                  const SizedBox(width: 32),
+                  SizedBox(
+                    width: 340,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Section(tr('DÉFIS DU JOUR', 'DAILY QUESTS')),
+                            for (final c in dailyChallenges(now)) ChallengeTile(c),
+                            Section(tr('AMIS', 'FRIENDS')),
+                            if (!c.online)
+                              Btn(tr('Se connecter', 'Sign in'), () => go(context, const AccountScreen()), icon: Icons.person_rounded, color: C.panel2)
+                            else if (friends.isEmpty)
+                              Btn(tr('Ajouter des amis', 'Add friends'), () => pcNav.open('friends'), icon: Icons.person_add_rounded, color: C.panel2)
+                            else
+                              for (final f in friends.take(8)) FriendLine(f),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _header() {
     final p = app.profile, l = levelOf(p.xp);
@@ -285,12 +392,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   Widget _dock() {
-    final p = app.profile, now = DateTime.now();
-    final claims = [...dailyChallenges(now), ...weeklyChallenges(now)].where((c) => p.progressOf(c) >= c.goal && !p.claimed.contains(c.id)).length + (p.canClaimDaily(now) ? 1 : 0);
     return Row(
       children: [
         for (final (icon, t, n, f) in [
-          (Icons.card_giftcard_rounded, tr('Défis', 'Quests'), claims, () => go(context, const RewardsScreen())),
+          (Icons.card_giftcard_rounded, tr('Défis', 'Quests'), claimCount(), () => go(context, const RewardsScreen())),
           (Icons.storefront_rounded, tr('Boutique', 'Shop'), 0, () => go(context, const ShopScreen())),
           (Icons.style_rounded, tr('Style', 'Style'), 0, () => go(context, const InventoryScreen())),
           (Icons.leaderboard_rounded, tr('Classement', 'Ranking'), 0, () => go(context, const BoardsScreen())),

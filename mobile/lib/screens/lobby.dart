@@ -9,11 +9,14 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/app.dart';
+import '../core/links.dart';
+import '../core/native.dart';
 import '../core/session.dart';
 import '../game/game_screen.dart';
 import '../game/parts.dart';
 import '../ui/art.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'play.dart';
 import 'rules.dart';
@@ -102,7 +105,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     nav.popUntil((r) => r.isFirst);
   }
 
-  String get _link => s.kind == SessionKind.lan ? 'cardchaos://lan/${_ips.firstOrNull ?? ''}:${s.server?.port ?? lanPort}' : 'cardchaos://join/${c.code}';
+  String get _link => s.kind == SessionKind.lan ? 'cardchaos://lan/${_ips.firstOrNull ?? ''}:${s.server?.port ?? lanPort}' : joinLink(c.code);
 
   Future<void> _invite() => popup<void>(
     context,
@@ -166,7 +169,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FullScreen(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final host = c.isHost, seated = c.members.where((m) => !m.spectator && !m.left).toList(), watch = c.members.where((m) => m.spectator).toList();
     final me = c.member(c.myId), lan = s.kind == SessionKind.lan, unread = c.chat.where((l) => l.seq > _chatSeen && l.from != c.myId).length;
     final ready = seated.where((m) => m.ready || m.id == c.hostId).length;
@@ -274,9 +279,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                               if (!lan || _ips.isNotEmpty) ...[IconBtn(Icons.copy_rounded, () => copy(lan ? _ips.first : c.code), label: tr('Copier', 'Copy'), size: 42), const SizedBox(width: 8)],
                               if (!lan) ...[
                                 IconBtn(
-                                  Icons.share_rounded,
-                                  () => SharePlus.instance.share(ShareParams(text: '${Brand.name} · ${tr('rejoins ma partie', 'join my game')}\n$_link\nCode : ${c.code}')),
-                                  label: tr('Partager', 'Share'),
+                                  Native.pc ? Icons.link_rounded : Icons.share_rounded,
+                                  () => Native.pc ? copy(_link) : SharePlus.instance.share(ShareParams(text: '${Brand.name} · ${tr('rejoins ma partie', 'join my game')}\n$_link\nCode : ${c.code}')),
+                                  label: Native.pc ? tr('Copier le lien', 'Copy link') : tr('Partager', 'Share'),
                                   size: 42,
                                 ),
                                 const SizedBox(width: 8),

@@ -13,6 +13,7 @@ import '../ui/art.dart';
 import '../ui/cards.dart';
 import '../ui/fx.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 
 /// Aperçu d'un objet, dessiné avec les mêmes fonctions que le jeu.
@@ -100,7 +101,7 @@ class _Grid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, b) {
-      final n = (b.maxWidth / 165).floor().clamp(2, 4);
+      final n = (b.maxWidth / 165).floor().clamp(2, 6);
       return Wrap(
         spacing: 9,
         runSpacing: 9,
@@ -166,6 +167,7 @@ class _ShopScreenState extends State<ShopScreen> {
       final p = app.profile;
       return Screen(
         title: tr('Boutique', 'Shop'),
+        maxWidth: pcNav.shown ? 1010 : 640,
         actions: [
           Coins(p.coins, size: 19),
           IconBtn(Icons.style_rounded, () => go(context, const InventoryScreen()), label: 'Style'),
@@ -253,6 +255,7 @@ class _InventoryScreenState extends State<InventoryScreen> with TickerProviderSt
       final p = app.profile, e = p.equipped;
       return Screen(
         title: 'Style',
+        maxWidth: pcNav.shown ? 1010 : 640,
         actions: [IconBtn(Icons.storefront_rounded, () => go(context, const ShopScreen()), label: tr('Boutique', 'Shop'))],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

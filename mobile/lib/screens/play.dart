@@ -10,6 +10,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../core/app.dart';
 import '../core/cloud.dart';
+import '../core/links.dart';
 import '../core/native.dart';
 import '../core/session.dart';
 import '../game/game_screen.dart';
@@ -388,8 +389,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Choice({false: tr('Internet', 'Internet'), true: tr('Wi-Fi local', 'Local Wi-Fi')}, _lan, (v) => setState(() => _lan = v), height: 48),
-        const SizedBox(height: 10),
+        if (lanSupported) ...[
+          Choice({false: tr('Internet', 'Internet'), true: tr('Wi-Fi local', 'Local Wi-Fi')}, _lan, (v) => setState(() => _lan = v), height: 48),
+          const SizedBox(height: 10),
+        ],
         ModePicker(_c.mode, (m) => setState(() => _c = RulesConfig.preset(m, botLevel: _c.botLevel))),
         const SizedBox(height: 4),
         ConfigPanel(_c, (c) => setState(() => _c = c)),
@@ -636,6 +639,7 @@ class _JoinScreenState extends State<JoinScreen> {
   @override
   void initState() {
     super.initState();
+    if (!lanSupported) return;
     unawaited(Native.multicast(true));
     _lan.onChange = (l) {
       if (mounted) setState(() => _found = l);
@@ -660,7 +664,7 @@ class _JoinScreenState extends State<JoinScreen> {
       unawaited(openRoom(context, () => GameSession.joinLan('${lan[1]}:${lan[2] ?? lanPort}')));
       return;
     }
-    final code = Native.roomCodeOf(s);
+    final code = roomCodeOf(s);
     if (code == null) return toast(tr('Code invalide.', 'Invalid code.'), color: C.red);
     unawaited(joinRoom(context, code));
   }
@@ -675,6 +679,8 @@ class _JoinScreenState extends State<JoinScreen> {
         const SizedBox(height: 6),
         TextField(
           controller: _code,
+          autofocus: Native.pc,
+          onSubmitted: (v) => v.length == 6 ? _join(v) : null,
           textAlign: TextAlign.center,
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
@@ -686,7 +692,7 @@ class _JoinScreenState extends State<JoinScreen> {
           ],
           onChanged: (v) {
             setState(() {});
-            if (v.length == 6) FocusScope.of(context).unfocus();
+            if (v.length == 6 && !Native.pc) FocusScope.of(context).unfocus();
           },
           decoration: InputDecoration(
             counterText: '',
@@ -699,27 +705,29 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
         const SizedBox(height: 12),
         Btn(tr('REJOINDRE', 'JOIN'), _code.text.length == 6 ? () => _join(_code.text) : null, size: 22, height: 60),
-        const SizedBox(height: 10),
-        Btn(
-          tr('SCANNER UN QR CODE', 'SCAN A QR CODE'),
-          () async {
-            final s = await go<String>(context, const ScanScreen());
-            if (s != null && mounted) _join(s);
-          },
-          icon: Icons.qr_code_scanner_rounded,
-          color: C.panel2,
-        ),
-        Section(tr('SUR CE WI-FI', 'ON THIS WI-FI'), trailing: const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
-        for (final r in _found) RoomTile(r.host, r.mode, r.players, r.seats, () => unawaited(openRoom(context, () => GameSession.joinLan(r.endpoint)))),
-        Row(
-          children: [
-            Expanded(
-              child: Field(_ip, tr('Adresse de l’hôte', 'Host address'), icon: Icons.router_rounded, type: TextInputType.url, max: 21, onSubmit: _join),
-            ),
-            const SizedBox(width: 10),
-            IconBtn(Icons.arrow_forward_rounded, () => _join(_ip.text), label: tr('Rejoindre', 'Join'), size: 52),
-          ],
-        ),
+        if (lanSupported) ...[
+          const SizedBox(height: 10),
+          Btn(
+            tr('SCANNER UN QR CODE', 'SCAN A QR CODE'),
+            () async {
+              final s = await go<String>(context, const ScanScreen());
+              if (s != null && mounted) _join(s);
+            },
+            icon: Icons.qr_code_scanner_rounded,
+            color: C.panel2,
+          ),
+          Section(tr('SUR CE WI-FI', 'ON THIS WI-FI'), trailing: const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+          for (final r in _found) RoomTile(r.host, r.mode, r.players, r.seats, () => unawaited(openRoom(context, () => GameSession.joinLan(r.endpoint)))),
+          Row(
+            children: [
+              Expanded(
+                child: Field(_ip, tr('Adresse de l’hôte', 'Host address'), icon: Icons.router_rounded, type: TextInputType.url, max: 21, onSubmit: _join),
+              ),
+              const SizedBox(width: 10),
+              IconBtn(Icons.arrow_forward_rounded, () => _join(_ip.text), label: tr('Rejoindre', 'Join'), size: 52),
+            ],
+          ),
+        ],
       ],
     ),
   );
@@ -746,7 +754,7 @@ class _ScanScreenState extends State<ScanScreen> {
             onDetect: (b) {
               final v = b.barcodes.firstOrNull?.rawValue;
               if (v == null || _done) return;
-              if (Native.roomCodeOf(v) == null && !v.startsWith('cardchaos://lan/')) return;
+              if (roomCodeOf(v) == null && !v.startsWith('cardchaos://lan/')) return;
               _done = true;
               Navigator.pop(context, v);
             },

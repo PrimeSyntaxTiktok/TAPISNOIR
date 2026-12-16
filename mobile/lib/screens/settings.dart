@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../core/native.dart';
 import '../core/updater.dart';
 import '../ui/art.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'account.dart';
 import 'rules.dart';
@@ -40,16 +42,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Toggle(tr('Particules', 'Particles'), s.particles, b('particles')),
           Toggle(tr('Ombres', 'Shadows'), s.shadows, b('shadows')),
           Toggle(tr('Réduire les animations', 'Reduce motion'), s.reduceMotion, b('reduceMotion')),
-          Section(tr('IMAGES PAR SECONDE', 'FRAMES PER SECOND')),
-          Choice(const {0: 'Max', 120: '120', 90: '90', 60: '60'}, s.fps, (v) {
-            s.set('fps', v);
-            unawaited(Native.setRefreshRate(v));
-          }),
-          Section(tr('ORIENTATION', 'ORIENTATION')),
-          Choice({0: 'Auto', 1: 'Portrait', 2: tr('Paysage', 'Landscape')}, s.orientation, (v) {
-            s.set('orientation', v);
-            app.applyOrientation();
-          }),
+          if (!kIsWeb) ...[
+            Section(tr('IMAGES PAR SECONDE', 'FRAMES PER SECOND')),
+            Choice(const {0: 'Max', 120: '120', 90: '90', 60: '60'}, s.fps, (v) {
+              s.set('fps', v);
+              unawaited(Native.setRefreshRate(v));
+            }),
+            Section(tr('ORIENTATION', 'ORIENTATION')),
+            Choice({0: 'Auto', 1: 'Portrait', 2: tr('Paysage', 'Landscape')}, s.orientation, (v) {
+              s.set('orientation', v);
+              app.applyOrientation();
+            }),
+          ],
+          if (Native.pc) ...[const SizedBox(height: 12), Btn(tr('Plein écran', 'Full screen'), Native.fullscreen, icon: Icons.fullscreen_rounded, color: C.panel2)],
         ],
         [
           const SizedBox(height: 12),
@@ -59,10 +64,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             s.set('sfx', v);
             audio.play('select');
           }),
-          Toggle(tr('Vibrations', 'Vibration'), s.vibration, (v) {
-            s.set('vibration', v);
-            if (v) audio.buzz(2);
-          }),
+          if (!Native.pc)
+            Toggle(tr('Vibrations', 'Vibration'), s.vibration, (v) {
+              s.set('vibration', v);
+              if (v) audio.buzz(2);
+            }),
         ],
         [
           Section(tr('LANGUE', 'LANGUAGE')),
@@ -78,6 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Toggle(tr('Motifs pour daltoniens', 'Color-blind patterns'), s.colorBlind, b('colorBlind')),
           Toggle(tr('Montrer les cartes jouables', 'Highlight playable cards'), s.assist, b('assist')),
           Toggle(tr('Confirmer l’échange de mains', 'Confirm hand swaps'), s.confirmSwap, b('confirmSwap')),
+          if (Native.pc) ...[Section(tr('CLAVIER', 'KEYBOARD')), const KeysPanel()],
         ],
         [
           const SizedBox(height: 8),
@@ -87,7 +94,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Toggle(tr('Recevoir des invitations', 'Allow invitations'), s.allowInvites, _pv('allowInvites')),
           Toggle(tr('Recevoir des messages', 'Allow messages'), s.allowMessages, _pv('allowMessages')),
           Toggle('Notifications', s.notifications, (v) async {
-            if (v && !await Native.askNotifications()) toast(tr('Autorise les notifications dans Android.', 'Allow notifications in Android.'));
+            if (v && !await Native.askNotifications()) {
+              toast(kIsWeb ? tr('Autorise les notifications pour ce site.', 'Allow notifications for this site.') : tr('Autorise les notifications dans Android.', 'Allow notifications in Android.'));
+            }
             s.set('notifications', v);
           }),
           const SizedBox(height: 12),
@@ -229,6 +238,15 @@ class VersionPanel extends StatelessWidget {
             Btn(tr('Télécharger à la main', 'Download manually'), () => Native.openUrl(u.page), icon: Icons.open_in_new_rounded, color: C.panel2),
           ],
           if (!compact) ...[
+            if (kIsWeb && !Native.desktop && (Native.pc || defaultTargetPlatform == TargetPlatform.android)) ...[
+              const SizedBox(height: 8),
+              Btn(
+                Native.pc ? tr('Application Windows', 'Windows app') : tr('Application Android', 'Android app'),
+                () => Native.openUrl('${u.page}/download/CARD_CHAOS-${Native.pc ? 'Setup.exe' : 'release.apk'}'),
+                icon: Icons.download_rounded,
+                color: C.panel2,
+              ),
+            ],
             const SizedBox(height: 8),
             Btn(tr('Règles', 'Rules'), () => go(context, const RulesScreen()), icon: Icons.menu_book_rounded, color: C.panel2),
             const SizedBox(height: 8),
@@ -258,7 +276,7 @@ class PrivacyScreen extends StatelessWidget {
         for (final (t, d) in [
           (
             tr('Sans compte', 'Without an account'),
-            tr('Profil, réglages et parties hors ligne restent sur ce téléphone. Rien n’est envoyé.', 'Profile, settings and offline games stay on this phone. Nothing is sent.'),
+            tr('Profil, réglages et parties hors ligne restent sur cet appareil. Rien n’est envoyé.', 'Profile, settings and offline games stay on this device. Nothing is sent.'),
           ),
           (
             tr('Avec un compte', 'With an account'),
@@ -274,8 +292,8 @@ class PrivacyScreen extends StatelessWidget {
               'Name, ID, avatar, level and rating. Stats and online status can be hidden in settings.',
             ),
           ),
-          (tr('Wi-Fi local', 'Local Wi-Fi'), tr('La partie passe directement d’un téléphone à l’autre, sans Internet.', 'The game goes straight from phone to phone, without Internet.')),
-          (tr('Caméra', 'Camera'), tr('Utilisée uniquement pour scanner le QR code d’un salon. Aucune image n’est gardée.', 'Used only to scan a room QR code. No image is kept.')),
+          if (!kIsWeb) (tr('Wi-Fi local', 'Local Wi-Fi'), tr('La partie passe directement d’un téléphone à l’autre, sans Internet.', 'The game goes straight from phone to phone, without Internet.')),
+          if (!kIsWeb) (tr('Caméra', 'Camera'), tr('Utilisée uniquement pour scanner le QR code d’un salon. Aucune image n’est gardée.', 'Used only to scan a room QR code. No image is kept.')),
           (
             tr('Erreurs', 'Errors'),
             tr('Si tu es connecté, un plantage envoie le message technique et la version du jeu.', 'When signed in, a crash sends the technical message and the game version.'),

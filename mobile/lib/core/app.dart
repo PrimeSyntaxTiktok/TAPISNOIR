@@ -6,10 +6,9 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:chaos_engine/chaos_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio.dart';
@@ -90,14 +89,16 @@ class App extends ChangeNotifier {
   final ValueNotifier<String?> pendingJoin = ValueNotifier(null);
 
   Future<void> load() async {
+    // Plusieurs sites partagent la même adresse : chacun garde ses données.
+    if (kIsWeb) SharedPreferences.setPrefix('cardchaos.');
     _prefs = await SharedPreferences.getInstance();
     settings = Settings(read('settings') ?? {});
     final p = read('profile');
     if (p != null) profile = Profile.fromJson(p);
     profile.refreshPeriods(DateTime.now());
-    final info = await PackageInfo.fromPlatform();
-    version = info.version;
-    build = int.tryParse(info.buildNumber) ?? 1;
+    final (v, b) = await Native.version();
+    version = v;
+    build = b;
     applyOrientation();
     settings.addListener(notifyListeners);
     SchedulerBinding.instance.addTimingsCallback(_measure);
@@ -154,6 +155,7 @@ class App extends ChangeNotifier {
   }
 
   void applyOrientation() {
+    if (kIsWeb) return;
     unawaited(
       SystemChrome.setPreferredOrientations(switch (settings.orientation) {
         1 => [DeviceOrientation.portraitUp],

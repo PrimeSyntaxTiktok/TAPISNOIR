@@ -5,7 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('aucun chevauchement de 2 à 8 joueurs, portrait et paysage', () {
-    const sizes = [Size(360, 640), Size(393, 851), Size(411, 914), Size(412, 732), Size(480, 1040), Size(800, 1280)];
+    const sizes = [
+      Size(360, 640),
+      Size(393, 851),
+      Size(411, 914),
+      Size(412, 732),
+      Size(480, 1040),
+      Size(800, 1280),
+      Size(560, 900),
+      Size(860, 1440),
+      Size(720, 1366),
+      Size(1080, 1920),
+      Size(1440, 2560),
+      Size(1440, 3440),
+    ];
     final bad = <String>[];
     for (final base in sizes) {
       for (final s in [base, base.flipped]) {

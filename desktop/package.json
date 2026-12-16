@@ -1,0 +1,48 @@
+{
+  "name": "cardchaos",
+  "productName": "CARD CHAOS",
+  "version": "1.2.0",
+  "description": "CARD CHAOS : une carte peut tout changer.",
+  "author": "PrimeSyntaxTiktok",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "homepage": "https://primesyntaxtiktok.github.io/CARDCHAOS/",
+  "repository": { "type": "git", "url": "https://github.com/PrimeSyntaxTiktok/CARDCHAOS.git" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.primesyntax.cardchaos",
+    "productName": "CARD CHAOS",
+    "copyright": "PrimeSyntaxTiktok",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "package.json", "build/icon.ico", "web/**/*"],
+    "electronLanguages": ["fr", "en-US"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "CARD_CHAOS-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CARD CHAOS",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "language": "1036"
+    },
+    "publish": [{ "provider": "github", "owner": "PrimeSyntaxTiktok", "repo": "CARDCHAOS", "releaseType": "release" }]
+  }
+}

@@ -1,11 +1,14 @@
 /// Firebase par ses API REST officielles : authentification et Realtime Database
-/// (lecture en continu par « server-sent events »). Aucun greffon natif nécessaire.
+/// (lecture en continu par « server-sent events », ou WebSocket unique dans un navigateur).
+/// Aucun greffon natif nécessaire.
 library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
+
+import 'net_io.dart' if (dart.library.js_interop) 'net_web.dart';
+import 'socket.dart';
 
 class FirebaseConfig {
   const FirebaseConfig({
@@ -53,12 +56,20 @@ class AuthSession {
 }
 
 class Firebase {
-  Firebase(this.config);
+  Firebase(this.config, {bool socket = sharedSocket}) {
+    if (socket) {
+      _socket = RtdbSocket(config.databaseUrl, config.namespace, () async {
+        try {
+          return session == null ? null : await idToken();
+        } on FirebaseFailure catch (e) {
+          throw SocketFailure(e.code);
+        }
+      });
+    }
+  }
 
   final FirebaseConfig config;
-  final HttpClient _http = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 10)
-    ..idleTimeout = const Duration(seconds: 45);
+  RtdbSocket? _socket;
   AuthSession? session;
   Future<void>? _refreshing;
   void Function(AuthSession?)? onSession;
@@ -72,16 +83,9 @@ class Firebase {
 
   Future<dynamic> _json(String method, Uri uri, [Object? body, Map<String, String>? headers]) async {
     try {
-      final rq = await _http.openUrl(method, uri).timeout(const Duration(seconds: 12));
-      headers?.forEach(rq.headers.set);
-      if (body != null) {
-        rq.headers.contentType = ContentType.json;
-        rq.add(utf8.encode(jsonEncode(body)));
-      }
-      final rs = await rq.close().timeout(const Duration(seconds: 15));
-      final text = await utf8.decodeStream(rs).timeout(const Duration(seconds: 20));
-      if (rs.statusCode < 300) return text.isEmpty ? null : jsonDecode(text);
-      throw FirebaseFailure(_errorCode(rs.statusCode, text));
+      final (status, text) = await httpSend(method, uri, body == null ? null : jsonEncode(body), headers);
+      if (status < 300) return text.isEmpty ? null : jsonDecode(text);
+      throw FirebaseFailure(_errorCode(status, text));
     } on FirebaseFailure {
       rethrow;
     } on Object {
@@ -102,8 +106,7 @@ class Firebase {
 
   // ------------------------------------------------------------ Comptes
 
-  Future<Map<dynamic, dynamic>> _auth(String method, Map<String, dynamic> body) async =>
-      await _json('POST', Uri.parse('${config.authHost}/v1/accounts:$method?key=${config.apiKey}'), body) as Map;
+  Future<Map<dynamic, dynamic>> _auth(String method, Map<String, dynamic> body) async => await _json('POST', Uri.parse('${config.authHost}/v1/accounts:$method?key=${config.apiKey}'), body) as Map;
 
   static AuthSession _read(Map<dynamic, dynamic> j, {String? email}) => AuthSession(
     j['localId'] as String,
@@ -123,13 +126,9 @@ class Firebase {
 
   Future<AuthSession> signInGuest() async => _store(await _auth('signUp', {'returnSecureToken': true}));
 
-  Future<AuthSession> signUp(String email, String password) async =>
-      _store(await _auth('signUp', {'email': email, 'password': password, 'returnSecureToken': true}), email: email);
+  Future<AuthSession> signUp(String email, String password) async => _store(await _auth('signUp', {'email': email, 'password': password, 'returnSecureToken': true}), email: email);
 
-  Future<AuthSession> signIn(String email, String password) async => _store(
-    await _auth('signInWithPassword', {'email': email, 'password': password, 'returnSecureToken': true}),
-    email: email,
-  );
+  Future<AuthSession> signIn(String email, String password) async => _store(await _auth('signInWithPassword', {'email': email, 'password': password, 'returnSecureToken': true}), email: email);
 
   /// Ouvre une session Google sans remplacer la session en cours.
   Future<AuthSession> googleSession(String googleToken) async => _read(await _google(googleToken));
@@ -142,12 +141,8 @@ class Firebase {
     return _store({...r, 'refreshToken': r['refreshToken'] ?? session!.refreshToken});
   }
 
-  Future<Map<dynamic, dynamic>> _google(String googleToken, [String? linkTo]) => _auth('signInWithIdp', {
-    'postBody': 'id_token=${Uri.encodeQueryComponent(googleToken)}&providerId=google.com',
-    'requestUri': 'http://localhost',
-    'returnSecureToken': true,
-    'idToken': ?linkTo,
-  });
+  Future<Map<dynamic, dynamic>> _google(String googleToken, [String? linkTo]) =>
+      _auth('signInWithIdp', {'postBody': 'id_token=${Uri.encodeQueryComponent(googleToken)}&providerId=google.com', 'requestUri': 'http://localhost', 'returnSecureToken': true, 'idToken': ?linkTo});
 
   /// Transforme le compte invité en compte permanent : même identifiant, rien n'est perdu.
   Future<AuthSession> linkEmail(String email, String password) async {
@@ -159,12 +154,7 @@ class Firebase {
   }
 
   Future<void> resetPassword(String email, {String locale = 'fr'}) async {
-    await _json(
-      'POST',
-      Uri.parse('${config.authHost}/v1/accounts:sendOobCode?key=${config.apiKey}'),
-      {'requestType': 'PASSWORD_RESET', 'email': email},
-      {'X-Firebase-Locale': locale},
-    );
+    await _json('POST', Uri.parse('${config.authHost}/v1/accounts:sendOobCode?key=${config.apiKey}'), {'requestType': 'PASSWORD_RESET', 'email': email}, {'X-Firebase-Locale': locale});
   }
 
   Future<void> deleteAuthAccount() async {
@@ -179,7 +169,10 @@ class Firebase {
 
   Future<void> resume(Map<dynamic, dynamic> saved) async {
     session = AuthSession(
-      saved['uid'] as String, '', saved['rt'] as String, DateTime.fromMillisecondsSinceEpoch(0), //
+      saved['uid'] as String,
+      '',
+      saved['rt'] as String,
+      DateTime.fromMillisecondsSinceEpoch(0), //
       email: saved['em'] as String?,
     );
     await idToken();
@@ -196,10 +189,7 @@ class Firebase {
 
   Future<void> _refresh(AuthSession s) async {
     try {
-      final j = await _json('POST', Uri.parse('${config.tokenHost}/v1/token?key=${config.apiKey}'), {
-        'grant_type': 'refresh_token',
-        'refresh_token': s.refreshToken,
-      }) as Map;
+      final j = await _json('POST', Uri.parse('${config.tokenHost}/v1/token?key=${config.apiKey}'), {'grant_type': 'refresh_token', 'refresh_token': s.refreshToken}) as Map;
       s
         ..idToken = j['id_token'] as String
         ..refreshToken = j['refresh_token'] as String
@@ -217,34 +207,74 @@ class Firebase {
   Future<Uri> _uri(String path, [Map<String, String> query = const {}]) async {
     final token = session == null ? null : await idToken();
     final base = Uri.parse(config.databaseUrl);
-    return base.replace(
-      path: '/${config.root}${path.isEmpty ? '' : '/$path'}.json',
-      queryParameters: {
-        ...query,
-        if (config.namespace != null) 'ns': config.namespace!,
-        'auth': ?token,
-      },
-    );
+    return base.replace(path: '/${config.root}${path.isEmpty ? '' : '/$path'}.json', queryParameters: {...query, if (config.namespace != null) 'ns': config.namespace!, 'auth': ?token});
   }
 
-  Future<dynamic> get(String path, {Map<String, String> query = const {}}) async =>
-      _json('GET', await _uri(path, query));
-  Future<dynamic> put(String path, Object? value) async => _json('PUT', await _uri(path), value);
+  String _path(String path) => '/${config.root}${path.isEmpty ? '' : '/$path'}';
+
+  static Future<T> _wired<T>(Future<T> f) async {
+    try {
+      return await f;
+    } on SocketFailure catch (e) {
+      throw FirebaseFailure(e.code);
+    }
+  }
+
+  Future<dynamic> get(String path, {Map<String, String> query = const {}}) async {
+    final w = _socket;
+    return w != null && query.isEmpty ? _wired(w.get(_path(path))) : _json('GET', await _uri(path, query));
+  }
+
+  Future<void> put(String path, Object? value) async {
+    final w = _socket;
+    w != null ? await _wired(w.put(_path(path), value)) : await _json('PUT', await _uri(path), value);
+  }
 
   /// Écriture atomique de plusieurs chemins : tout passe ou rien ne passe.
-  Future<void> update(String path, Map<String, Object?> values) async =>
-      _json('PATCH', await _uri(path), values);
-  Future<String> push(String path, Object value) async =>
-      (await _json('POST', await _uri(path), value) as Map)['name'] as String;
-  Future<void> remove(String path) async => _json('DELETE', await _uri(path));
+  Future<void> update(String path, Map<String, Object?> values) async {
+    final w = _socket;
+    w != null ? await _wired(w.merge(_path(path), values)) : await _json('PATCH', await _uri(path), values);
+  }
+
+  Future<String> push(String path, Object value) async {
+    if (_socket == null) return (await _json('POST', await _uri(path), value) as Map)['name'] as String;
+    final id = _pushId();
+    await put('$path/$id', value);
+    return id;
+  }
+
+  Future<void> remove(String path) async => _socket != null ? put(path, null) : _json('DELETE', await _uri(path));
+
+  static const _ids = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+  final _rng = Random.secure();
+  int _lastMs = 0;
+
+  /// Identifiant trié par date, au format de Firebase.
+  String _pushId() {
+    var t = _lastMs = max(serverNow, _lastMs + 1);
+    final head = List.filled(8, '');
+    for (var i = 7; i >= 0; i--) {
+      head[i] = _ids[t % 64];
+      t ~/= 64;
+    }
+    return head.join() + [for (var i = 0; i < 12; i++) _ids[_rng.nextInt(64)]].join();
+  }
 
   static const Map<String, String> timestamp = {'.sv': 'timestamp'};
 
   /// Mesure le décalage d'horloge en écrivant un horodatage serveur.
   Future<void> syncClock(String path) async {
     final t0 = DateTime.now().millisecondsSinceEpoch;
-    final v = await put(path, timestamp);
-    final t1 = DateTime.now().millisecondsSinceEpoch;
+    final dynamic v;
+    final int t1;
+    if (_socket != null) {
+      await put(path, timestamp);
+      t1 = DateTime.now().millisecondsSinceEpoch;
+      v = await get(path);
+    } else {
+      v = await _json('PUT', await _uri(path), timestamp);
+      t1 = DateTime.now().millisecondsSinceEpoch;
+    }
     if (v is int) clockOffset = v - (t0 + t1) ~/ 2;
   }
 
@@ -254,21 +284,36 @@ class Firebase {
     await Firebase(c)._json('PUT', u, value, {'Authorization': 'Bearer owner'});
   }
 
-  RtdbWatch watch(String path, {Map<String, String> query = const {}}) => RtdbWatch._(this, path, query);
+  RtdbWatch watch(String path) => RtdbWatch._(this, path);
 }
 
 /// Abonnement à un chemin : garde une copie locale à jour et se reconnecte seul.
 class RtdbWatch {
-  RtdbWatch._(this._fb, this.path, this._query) {
-    unawaited(_loop());
+  RtdbWatch._(this._fb, this.path) {
+    final w = _fb._socket;
+    if (w == null) {
+      unawaited(_loop());
+      return;
+    }
+    _stop = w.listen(
+      _fb._path(path),
+      (at, data, patch) {
+        _merge(at, data, patch);
+        if (!_ctl.isClosed) _ctl.add(value);
+      },
+      (on, error) {
+        failure = error;
+        _setConnected(on);
+      },
+    );
   }
 
   final Firebase _fb;
   final String path;
-  final Map<String, String> _query;
+  void Function()? _stop;
   final _ctl = StreamController<dynamic>.broadcast();
   final _state = StreamController<bool>.broadcast();
-  HttpClient? _client;
+  EventFeed? _feed;
   dynamic value;
   bool _closed = false, connected = false;
   String? failure;
@@ -281,21 +326,13 @@ class RtdbWatch {
     var fails = 0;
     while (!_closed) {
       try {
-        final uri = await _fb._uri(path, _query);
-        final c = _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-        final rq = await c.getUrl(uri);
-        rq.headers.set('Accept', 'text/event-stream');
-        final rs = await rq.close();
-        if (rs.statusCode != 200) {
-          throw FirebaseFailure(Firebase._errorCode(rs.statusCode, await utf8.decodeStream(rs)));
-        }
+        final (status, lines) = await (_feed = EventFeed()).open(await _fb._uri(path));
+        if (status != 200) throw FirebaseFailure(Firebase._errorCode(status, await lines.join('\n')));
         failure = null;
         fails = 0;
         _setConnected(true);
         var event = '';
-        // Firebase envoie un « keep-alive » toutes les 30 s : au-delà, la connexion est morte.
-        await for (final line
-            in rs.timeout(const Duration(seconds: 45)).transform(utf8.decoder).transform(const LineSplitter())) {
+        await for (final line in lines) {
           if (line.startsWith('event:')) {
             event = line.substring(6).trim();
           } else if (line.startsWith('data:')) {
@@ -314,7 +351,7 @@ class RtdbWatch {
       } on Object {
         fails++;
       }
-      _client?.close(force: true);
+      _feed?.close();
       _setConnected(false);
       if (_closed) return;
       await Future<void>.delayed(Duration(milliseconds: min(10000, 300 * (1 << min(fails, 5)))));
@@ -358,11 +395,12 @@ class RtdbWatch {
   }
 
   /// Force une reconnexion immédiate (retour au premier plan, changement de réseau).
-  void kick() => _client?.close(force: true);
+  void kick() => _stop == null ? _feed?.close() : _fb._socket!.kick();
 
   Future<void> close() async {
     _closed = true;
-    _client?.close(force: true);
+    _stop?.call();
+    _feed?.close();
     await _ctl.close();
     await _state.close();
   }

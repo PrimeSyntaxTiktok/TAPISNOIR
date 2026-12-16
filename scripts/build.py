@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Compile CARD CHAOS et range tout dans releases/.
+"""Compile CARD CHAOS pour Android et range tout dans releases/.
 
 Usage : python scripts/build.py [--rapide]
   --rapide : APK universel uniquement.
 
 Produit CARD_CHAOS-release.apk (universel), CARD_CHAOS-<abi>.apk, CARD_CHAOS-release.aab,
-CARD_CHAOS-debug.apk et SHA256SUMS.txt, puis contrôle la signature de chaque APK."""
+CARD_CHAOS-debug.apk et SHA256SUMS.txt (installeur Windows compris s'il est là), puis contrôle la signature de chaque APK."""
 import hashlib
 import os
 import pathlib
@@ -82,7 +82,7 @@ def main():
             expected = c
         if c != expected:
             sys.exit(f"{f.name} : mauvais certificat ({c})")
-    files = sorted([*OUT.glob("*.apk"), *OUT.glob("*.aab")])
+    files = sorted([*OUT.glob("*.apk"), *OUT.glob("*.aab"), *OUT.glob("*.exe")])
     sums = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}" for f in files]
     (OUT / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
     shutil.copy(ROOT / "CHANGELOG.md", OUT / "CHANGELOG.md") if (ROOT / "CHANGELOG.md").exists() else None

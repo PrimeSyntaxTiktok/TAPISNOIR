@@ -9,6 +9,9 @@ google-services.json
 
 # Produits de compilation
 build/
+!desktop/build/
+desktop/web/
+desktop/dist/
 .dart_tool/
 .gradle/
 .kotlin/
@@ -17,6 +20,9 @@ local.properties
 GeneratedPluginRegistrant.*
 releases/*.apk
 releases/*.aab
+releases/*.exe
+releases/*.blockmap
+releases/latest.yml
 *-debug.log
 firebase-export-*/
 node_modules/

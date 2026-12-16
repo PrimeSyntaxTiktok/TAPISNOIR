@@ -1,8 +1,9 @@
-/* Connexion Google de CARD CHAOS : la page s'ouvre dans le navigateur du téléphone,
-   puis rend le jeton Google au jeu par un lien cardchaos://auth. */
+/* Connexion Google de CARD CHAOS : la page s'ouvre dans le navigateur, puis rend le jeton Google au jeu
+   par un lien cardchaos://auth (Android) ou au petit serveur local de l'application Windows. */
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search), state = q.get('state') || '', en = q.get('lang') === 'en';
+  var port = /^\d{4,5}$/.test(q.get('port') || '') ? q.get('port') : '';
   var $ = function (id) { return document.getElementById(id); };
   var t = function (fr, e) { return en ? e : fr; };
   function say(text, kind) { $('msg').textContent = text; $('msg').className = kind || ''; }
@@ -23,7 +24,9 @@
   function deliver(r) {
     var cred = r && r.credential;
     if (!cred || !cred.idToken) return fail();
-    var url = 'intent://auth?state=' + state + '&id=' + encodeURIComponent(cred.idToken) + '#Intent;scheme=cardchaos;package=com.primesyntax.cardchaos;end';
+    var id = encodeURIComponent(cred.idToken);
+    var url = port ? 'http://127.0.0.1:' + port + '/cb?state=' + state + '&id=' + id
+      : 'intent://auth?state=' + state + '&id=' + id + '#Intent;scheme=cardchaos;package=com.primesyntax.cardchaos;end';
     $('go').hidden = true;
     $('back').href = url;
     $('back').hidden = false;

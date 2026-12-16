@@ -13,6 +13,7 @@ import '../game/parts.dart';
 import '../ui/art.dart';
 import '../ui/cards.dart';
 import '../ui/fx.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 
 enum _Do { select, play, pass, draw, shield, call, end }
@@ -237,7 +238,9 @@ class _TutorialScreenState extends State<TutorialScreen> with TickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => FullScreen(child: _page(context));
+
+  Widget _page(BuildContext context) => Scaffold(
     body: Stack(
       fit: StackFit.expand,
       children: [

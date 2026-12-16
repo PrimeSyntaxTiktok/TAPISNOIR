@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/app.dart';
 import '../core/cloud.dart';
+import '../core/native.dart';
 import '../core/session.dart';
 import '../ui/art.dart';
 import '../ui/labels.dart';
@@ -70,10 +71,7 @@ Future<bool> googleFlow(BuildContext context) async {
       tr('Passer sur ce compte Google ?', 'Switch to this Google account?'),
       tr('Continuer', 'Continue'),
       color: C.blue,
-      text: tr(
-        'Il existe déjà. La meilleure progression est gardée, les amis du compte invité sont perdus.',
-        'It already exists. The best progress is kept, the guest account’s friends are lost.',
-      ),
+      text: tr('Il existe déjà. La meilleure progression est gardée, les amis du compte invité sont perdus.', 'It already exists. The best progress is kept, the guest account’s friends are lost.'),
     );
     if (!yes) return false;
     ok = await app.cloud.switchToGoogle();
@@ -139,7 +137,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _erase() async {
     final ok = await confirm(
       context,
-      tr('Effacer les données de ce téléphone ?', 'Erase this phone’s data?'),
+      tr('Effacer les données de cet appareil ?', 'Erase this device’s data?'),
       tr('Effacer', 'Erase'),
       text: tr('Progression, objets et réglages locaux.', 'Local progress, items and settings.'),
     );
@@ -229,12 +227,12 @@ class _AccountScreenState extends State<AccountScreen> {
             Section(tr('DONNÉES', 'DATA')),
             Btn(
               tr('Exporter mes données', 'Export my data'),
-              () => SharePlus.instance.share(ShareParams(text: c.exportData(), subject: Brand.name)),
+              () => Native.pc ? copy(c.exportData()) : SharePlus.instance.share(ShareParams(text: c.exportData(), subject: Brand.name)),
               color: C.panel2,
               icon: Icons.ios_share_rounded,
             ),
             gap(),
-            Btn(tr('Effacer les données du téléphone', 'Erase phone data'), session != null ? null : _erase, color: C.panel2, icon: Icons.phonelink_erase_rounded),
+            Btn(tr('Effacer les données de l’appareil', 'Erase device data'), session != null ? null : _erase, color: C.panel2, icon: Icons.phonelink_erase_rounded),
           ],
         );
       },

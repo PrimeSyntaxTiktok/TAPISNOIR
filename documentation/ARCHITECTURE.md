@@ -2,7 +2,9 @@
 
 ```
 engine/      Règles, bots, salons, Wi-Fi, Firebase : Dart pur, sans affichage
-mobile/      Application Flutter (Android)
+mobile/      Application Flutter (Android et navigateur)
+desktop/     Application Windows : fenêtre Electron autour de la version navigateur
+docs/        Version navigateur compilée, servie par GitHub Pages
 tools/       Sons
 scripts/     Compilation et publication
 signing/     Clé de signature, hors dépôt
@@ -16,14 +18,17 @@ Joueur ── intention ──► RoomHost (arbitre) ── GameEngine ──►
 - Chaque joueur, bot compris, ne reçoit qu'une `GameView` : sa main, et le **nombre** de cartes des autres.
 - L'écran ne décide d'aucune règle ; il affiche la vue et envoie des intentions.
 
+## Téléphone ou PC
+`Native.pc` décide de l'affichage. Dans le navigateur, `mobile/web/chaos.js` reconnaît un téléphone ou une tablette, même en « version pour ordinateur » ; tout le reste est un PC. Sur PC, `PcShell` (`mobile/lib/ui/shell.dart`) ajoute le menu de côté ; la table (`TableGeo`) s'agrandit avec la fenêtre.
+
 ## Trois transports, un même salon
 | Transport | Arbitre | Classe |
 |---|---|---|
 | Hors ligne | Ce téléphone | `LocalLink` |
-| Wi-Fi | Téléphone de l'hôte, WebSocket + annonce UDP | `LanServer`, `LanLink` |
-| En ligne | Téléphone de l'hôte, relais Firebase (REST et flux SSE) | `OnlineLink` |
+| Wi-Fi (Android) | Téléphone de l'hôte, WebSocket + annonce UDP | `LanServer`, `LanLink` |
+| En ligne | Appareil de l'hôte, relais Firebase (REST et flux SSE, WebSocket dans le navigateur) | `OnlineLink` |
 
-L'arbitre tourne dans un isolat séparé : les bots Expert ne ralentissent pas l'affichage.
+L'arbitre tourne dans un isolat séparé (un Web Worker, `host.js`, dans le navigateur) : les bots Expert ne ralentissent pas l'affichage.
 
 ## Coupures en ligne
 - Chaque appareil envoie un battement toutes les 7 s. Après 18 s de silence, le joueur est signalé absent, puis un bot joue pour lui ; il reprend la main à son retour.

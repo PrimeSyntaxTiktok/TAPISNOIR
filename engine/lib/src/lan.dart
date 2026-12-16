@@ -7,8 +7,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'client.dart';
+import 'host.dart';
 import 'room.dart';
 
+const bool lanSupported = true;
 const int lanPort = 47820;
 const int lanDiscoveryPort = 47821;
 const String _magic = 'CARDCHAOS1';
@@ -107,10 +109,7 @@ class LanServer {
     }
     final id = r.uri.queryParameters['id'] ?? '', key = r.uri.queryParameters['key'] ?? '';
     final known = _keys[id];
-    if (!RegExp(r'^lan-[a-z0-9]{8,24}$').hasMatch(id) ||
-        key.length < 16 ||
-        (known != null && known != key) ||
-        (known == null && _keys.length >= 24)) {
+    if (!RegExp(r'^lan-[a-z0-9]{8,24}$').hasMatch(id) || key.length < 16 || (known != null && known != key) || (known == null && _keys.length >= 24)) {
       r.response.statusCode = HttpStatus.forbidden;
       await r.response.close();
       return;
@@ -156,9 +155,7 @@ class LanServer {
 
 /// Invité d'une partie locale, avec reconnexion automatique.
 class LanLink implements RoomLink {
-  LanLink(this.endpoint, {String? id, String? key})
-    : myId = id ?? 'lan-${_token(12)}',
-      key = key ?? _token(24) {
+  LanLink(this.endpoint, {String? id, String? key}) : myId = id ?? 'lan-${_token(12)}', key = key ?? _token(24) {
     unawaited(_connect());
   }
 
@@ -249,7 +246,13 @@ class LanDiscovery {
           if (!s.startsWith(_magic)) return;
           final j = jsonDecode(s.substring(_magic.length)) as Map;
           final i = LanRoomInfo(
-            d.address.address, j['p'] as int, '${j['c']}', '${j['h']}', '${j['m']}', j['n'] as int, j['s'] as int, //
+            d.address.address,
+            j['p'] as int,
+            '${j['c']}',
+            '${j['h']}',
+            '${j['m']}',
+            j['n'] as int,
+            j['s'] as int, //
           );
           if (j['o'] == true) {
             _rooms[i.endpoint] = (i, DateTime.now());

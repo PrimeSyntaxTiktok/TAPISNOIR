@@ -3,7 +3,7 @@
 
 Usage : python scripts/release.py X.Y.Z [--sans-tests]
   1. vérifie release-notes/vX.Y.Z.md et le dépôt GitHub ;
-  2. met à jour la version, lance les tests, compile et signe sur ce PC ;
+  2. met à jour la version, lance les tests, compile le site (docs/), l'installeur Windows et les APK sur ce PC ;
   3. commit, tag, push, puis release GitHub avec tous les fichiers.
 
 La clé de signature ne quitte jamais ce PC : aucun secret n'est nécessaire sur GitHub.
@@ -24,7 +24,8 @@ TOOLS = pathlib.Path(os.environ.get("DEV_TOOLS", pathlib.Path.home() / "dev-tool
 FLUTTER, DART = TOOLS / "flutter/bin/flutter.bat", TOOLS / "flutter/bin/dart.bat"
 ME = ["-c", "user.name=PrimeSyntaxTiktok", "-c", "user.email=PrimeSyntaxTiktok@users.noreply.github.com"]
 ASSETS = ["CARD_CHAOS-release.apk", "CARD_CHAOS-arm64-v8a.apk", "CARD_CHAOS-armeabi-v7a.apk",
-          "CARD_CHAOS-debug.apk", "CARD_CHAOS-release.aab", "SHA256SUMS.txt"]
+          "CARD_CHAOS-debug.apk", "CARD_CHAOS-release.aab", "SHA256SUMS.txt",
+          "CARD_CHAOS-Setup.exe", "CARD_CHAOS-Setup.exe.blockmap", "latest.yml"]
 
 
 def run(*cmd, cwd=ROOT):
@@ -79,7 +80,8 @@ def main():
         run(DART, "test", cwd=ROOT / "engine")
         run(FLUTTER, "analyze", cwd=ROOT / "mobile")
         run(FLUTTER, "test", "--timeout", "120s", cwd=ROOT / "mobile")
-    run(sys.executable, ROOT / "scripts/build.py")
+    for name in ("build_web.py", "build_desktop.py", "build.py"):
+        run(sys.executable, ROOT / "scripts" / name)
 
     run("git", "add", "-A")
     if out("git", "status", "--porcelain"):

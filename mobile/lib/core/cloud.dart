@@ -176,6 +176,12 @@ class Cloud extends ChangeNotifier {
 
   /// Ouvre le navigateur. Répond quand le joueur revient, faux s'il recommence entre-temps.
   Future<bool> googleSignIn() async {
+    if (kIsWeb) {
+      final a = await Native.google(app.settings.lang);
+      if (a.startsWith('+')) return _useGoogle(a.substring(1));
+      lastError = a.substring(1);
+      return false;
+    }
     final r = Random.secure();
     final state = [for (var i = 0; i < 32; i++) r.nextInt(16).toRadixString(16)].join();
     lastError = 'cancelled';
@@ -194,11 +200,13 @@ class Cloud extends ChangeNotifier {
     final state = u.queryParameters['state'], token = u.queryParameters['id'];
     if (state == null || token == null || state != app.read('google')?['state']) return;
     app.store('google', null);
-    final ok = signedIn && guest ? await _link(token) : signedIn || await _run(() => fb.signInGoogle(token));
+    final ok = await _useGoogle(token);
     final wait = _google;
     _google = null;
     wait?.complete(ok);
   }
+
+  Future<bool> _useGoogle(String token) async => signedIn && guest ? await _link(token) : signedIn || await _run(() => fb.signInGoogle(token));
 
   Future<bool> _link(String token) async {
     try {

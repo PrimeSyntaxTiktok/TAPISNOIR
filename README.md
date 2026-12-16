@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="420" alt="CARD CHAOS"></p>
-<p align="center"><b>Une carte peut tout changer.</b><br>Jeu de cartes stratégique pour Android, de 2 à 8 joueurs.</p>
-<p align="center"><a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest"><b>Télécharger pour Android</b></a></p>
+<p align="center"><b>Une carte peut tout changer.</b><br>Jeu de cartes stratégique de 2 à 8 joueurs, sur Android, Windows et dans le navigateur.</p>
+<p align="center"><a href="https://primesyntaxtiktok.github.io/CARDCHAOS/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
 
 <p align="center">
   <img src="documentation/images/accueil.png" width="200" alt="Accueil">
@@ -8,11 +8,12 @@
   <img src="documentation/images/partie.png" width="200" alt="Partie">
   <img src="documentation/images/resultats.png" width="200" alt="Résultats">
 </p>
+<p align="center"><img src="documentation/images/pc.png" width="820" alt="Sur PC"></p>
 
 ## Le jeu
 - 80 cartes : 48 numéros en quatre couleurs et 32 pouvoirs.
 - Classique, Président, Couleurs, Chaos extrême, Turbo, Duel, Survie, Équipes, Personnalisé, et la Coupe du Chaos.
-- En ligne (code, QR code, lien, parties rapides, classées), sur le même Wi-Fi, ou hors ligne contre des bots de quatre niveaux.
+- En ligne (code, QR code, lien, parties rapides, classées), sur le même Wi-Fi (Android), ou hors ligne contre des bots de quatre niveaux.
 - Niveaux, défis, succès, classements et 52 éléments de style. Aucun achat, aucune publicité.
 - Français et anglais.
 

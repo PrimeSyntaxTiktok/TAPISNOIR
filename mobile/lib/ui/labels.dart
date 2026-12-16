@@ -262,6 +262,7 @@ String errText(String code) {
     'CREDENTIAL_TOO_OLD_LOGIN_AGAIN' => tr('Reconnecte-toi puis réessaie.', 'Sign in again, then retry.'),
     'ADMIN_ONLY_OPERATION' || 'OPERATION_NOT_ALLOWED' || 'PASSWORD_LOGIN_DISABLED' => tr('Indisponible. Connecte-toi avec Google.', 'Unavailable. Sign in with Google.'),
     'INVALID_IDP_RESPONSE' => tr('La connexion Google a échoué.', 'Google sign-in failed.'),
+    'popup' => tr('Autorise les fenêtres pop-up pour ce site.', 'Allow pop-ups for this site.'),
     'GOOGLE_TAKEN' => tr('Ce compte Google est déjà utilisé.', 'This Google account is already in use.'),
     'coins' => tr('Pas assez de pièces.', 'Not enough coins.'),
     'level' => tr('Niveau insuffisant.', 'Level too low.'),

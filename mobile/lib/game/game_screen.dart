@@ -6,10 +6,12 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:chaos_engine/chaos_engine.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
 import '../core/audio.dart';
+import '../core/native.dart';
 import '../core/session.dart';
 import '../screens/rules.dart';
 import '../screens/settings.dart';
@@ -17,6 +19,7 @@ import '../ui/art.dart';
 import '../ui/cards.dart';
 import '../ui/fx.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'geo.dart';
 import 'parts.dart';
@@ -58,6 +61,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Timer? _bannerOff;
   final Map<int, (String, Color)> _tags = {};
   final Map<int, String> _emotes = {}, _bubbles = {};
+  int? _hover;
   int _chatSeen = 0, _unread = 0, _shake = 0, _tickAt = -1;
   bool _running = false, _menuOpen = false, _leaving = false, _celebrated = false;
   late final Timer _clock;
@@ -69,6 +73,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     audio.music('music_game');
     _chatSeen = c.chat.lastOrNull?.seq ?? 0;
     s.addListener(_onChange);
+    if (Native.pc) HardwareKeyboard.instance.addHandler(_key);
     c
       ..onEvents = _onEvents
       ..onError = _onError
@@ -81,6 +86,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    if (Native.pc) HardwareKeyboard.instance.removeHandler(_key);
     _clock.cancel();
     _bannerOff?.cancel();
     if (!s.closed) {
@@ -647,6 +653,53 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     c.act(a);
   }
 
+  static const _digits = [
+    PhysicalKeyboardKey.digit1, PhysicalKeyboardKey.digit2, PhysicalKeyboardKey.digit3, PhysicalKeyboardKey.digit4, PhysicalKeyboardKey.digit5, //
+    PhysicalKeyboardKey.digit6, PhysicalKeyboardKey.digit7, PhysicalKeyboardKey.digit8, PhysicalKeyboardKey.digit9, PhysicalKeyboardKey.digit0,
+  ];
+
+  /// Clavier du PC : mêmes actions que les boutons, mêmes contrôles.
+  bool _key(KeyEvent e) {
+    final v = _v;
+    if (e is! KeyDownEvent || v == null || v.me < 0 || c.over != null || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    // Touche physique : sur un clavier français, les chiffres demandent Maj.
+    final k = e.logicalKey, hand = _hand, n = _digits.indexOf(e.physicalKey), right = k == LogicalKeyboardKey.arrowRight;
+    final enter = k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter, space = k == LogicalKeyboardKey.space;
+    if (n >= 0) {
+      if (n < hand.length) _tapCard(hand[n]);
+    } else if (right || k == LogicalKeyboardKey.arrowLeft) {
+      if (hand.isEmpty) return true;
+      final i = hand.indexWhere((x) => _sel.contains(x.id));
+      _sel = {};
+      _tapCard(hand[i < 0 ? (right ? 0 : hand.length - 1) : (i + (right ? 1 : -1)) % hand.length]);
+    } else if (!_canAct) {
+      return false;
+    } else if (v.mustReact) {
+      if (k == LogicalKeyboardKey.keyB && v.hand.any((x) => x.power == Power.shield)) {
+        _do({'a': 'react', 'k': 'shield'});
+      } else if (enter || space) {
+        _do({'a': 'react', 'k': 'accept'});
+      }
+    } else if (enter) {
+      if (v.mustExchange) {
+        _give();
+      } else if (v.myTurn && _sel.isNotEmpty) {
+        _play();
+      }
+    } else if (space) {
+      if (v.canDraw) {
+        _do({'a': 'draw'});
+      } else if (v.canPass) {
+        _do({'a': 'pass'});
+      }
+    } else if (k == LogicalKeyboardKey.keyC) {
+      if (v.players[v.me].windowOpen || (v.config.lastCardRule && v.myTurn && !v.preCalled && v.hand.length >= 2 && v.hand.length <= 3)) _do({'a': 'call'});
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   void _give() {
     final l = _selected;
     if (l.length == 1) _do({'a': 'give', 'c': l.first.code});
@@ -719,7 +772,9 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   // ------------------------------------------------------------ Affichage
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FullScreen(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final v = _v, pad = MediaQuery.paddingOf(context);
     return PopScope(
       canPop: false,
@@ -943,6 +998,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       top: _pileSpot(i, n).dy - h / 2,
       child: GestureDetector(
         onLongPress: () => showCard(context, x, _v!.config),
+        onSecondaryTap: () => showCard(context, x, _v!.config),
         child: Transform.rotate(
           angle: _tilt(x.id),
           child: CardView(card: x, width: g.pileW, dim: dim > 0, attack: _v!.config.attackCount),
@@ -1094,33 +1150,47 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     duration: Duration(milliseconds: app.settings.reduceMotion ? 0 : 170),
                     curve: Curves.easeOut,
                     left: x0 + i * step,
-                    top: g.hand.height - h - 2 - (_sel.contains(hand[i].id) ? 20 : 0),
+                    top:
+                        g.hand.height -
+                        h -
+                        2 -
+                        (_sel.contains(hand[i].id)
+                            ? 20
+                            : _hover == hand[i].id
+                            ? 9
+                            : 0),
                     child: Opacity(
                       opacity: _incoming.contains(hand[i].id) || _drag == hand[i]
                           ? 0
                           : (_sent?.contains(hand[i]) ?? false)
                           ? .6
                           : 1,
-                      child: GestureDetector(
-                        onTap: () => _tapCard(hand[i]),
-                        onLongPress: () => showCard(context, hand[i], v.config),
-                        onVerticalDragStart: (d) => setState(() {
-                          _drag = hand[i];
-                          _dragAt = d.globalPosition;
-                        }),
-                        onVerticalDragUpdate: (d) => setState(() => _dragAt = d.globalPosition),
-                        onVerticalDragCancel: () => setState(() => _drag = null),
-                        onVerticalDragEnd: (_) => _drop(g, hand[i]),
-                        child: CardView(
-                          card: hand[i],
-                          width: g.cardW,
-                          attack: v.config.attackCount,
-                          dim: assist && v.myTurn && !playable.contains(hand[i].id),
-                          glow: _sel.contains(hand[i].id)
-                              ? C.white
-                              : assist && v.myTurn && playable.contains(hand[i].id)
-                              ? const Color(0xFF6FE0FF)
-                              : null,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _hover = hand[i].id),
+                        onExit: (_) => _hover == hand[i].id ? setState(() => _hover = null) : null,
+                        child: GestureDetector(
+                          onTap: () => _tapCard(hand[i]),
+                          onLongPress: () => showCard(context, hand[i], v.config),
+                          onSecondaryTap: () => showCard(context, hand[i], v.config),
+                          onVerticalDragStart: (d) => setState(() {
+                            _drag = hand[i];
+                            _dragAt = d.globalPosition;
+                          }),
+                          onVerticalDragUpdate: (d) => setState(() => _dragAt = d.globalPosition),
+                          onVerticalDragCancel: () => setState(() => _drag = null),
+                          onVerticalDragEnd: (_) => _drop(g, hand[i]),
+                          child: CardView(
+                            card: hand[i],
+                            width: g.cardW,
+                            attack: v.config.attackCount,
+                            dim: assist && v.myTurn && !playable.contains(hand[i].id),
+                            glow: _sel.contains(hand[i].id)
+                                ? C.white
+                                : assist && v.myTurn && playable.contains(hand[i].id)
+                                ? const Color(0xFF6FE0FF)
+                                : null,
+                          ),
                         ),
                       ),
                     ),
@@ -1173,7 +1243,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
     final gap = g.wide ? 7.0 : 8.0;
     if (g.wide) {
-      final h = min(52.0, (g.actions.height - gap * (l.length - 1)) / l.length);
+      final h = min(g.size.height > 640 ? 62.0 : 52.0, (g.actions.height - gap * (l.length - 1)) / l.length);
       return Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [

@@ -1,4 +1,40 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>CARD CHAOS</title><link rel="icon" href="icone.png">
-<meta http-equiv="refresh" content="0;url=https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest"></head>
-<body><a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest">CARD CHAOS</a></body></html>
+<html lang="fr">
+<head>
+  <base href="/CARDCHAOS/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b14">
+  <meta name="description" content="CARD CHAOS : une carte peut tout changer. Jeu de cartes en ligne, sur téléphone et sur PC.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CARD CHAOS">
+  <meta property="og:title" content="CARD CHAOS">
+  <meta property="og:description" content="Une carte peut tout changer.">
+  <meta property="og:image" content="https://primesyntaxtiktok.github.io/CARDCHAOS/icone.png">
+  <title>CARD CHAOS</title>
+  <link rel="icon" type="image/png" href="icone-192.png">
+  <link rel="apple-touch-icon" href="icone-pleine.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #080b14; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+    #load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; transition: opacity .35s;
+      background: radial-gradient(60% 45% at 10% 0, #16306b, transparent), radial-gradient(60% 45% at 100% 30%, #2b1c59, transparent), radial-gradient(70% 40% at 20% 100%, #3d1029, transparent), #080b14; }
+    #load img { width: 132px; border-radius: 30px; animation: pulse 1.6s ease-in-out infinite; }
+    #load i { display: block; width: 150px; height: 5px; border-radius: 3px; background: #fff3; overflow: hidden; }
+    #load i::after { content: ''; display: block; width: 45%; height: 100%; border-radius: 3px; background: #3478ff; animation: run 1.1s ease-in-out infinite; }
+    #load.off { opacity: 0; pointer-events: none; }
+    @keyframes pulse { 50% { transform: scale(1.05); } }
+    @keyframes run { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
+    @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="load"><img src="icone.png" alt="CARD CHAOS"><i></i></div>
+  <script src="chaos.js"></script>
+  <script src="vendor/firebase-app-compat.js" defer></script>
+  <script src="vendor/firebase-auth-compat.js" defer></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

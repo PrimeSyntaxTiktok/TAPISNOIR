@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:chaos_engine/chaos_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
@@ -15,6 +16,7 @@ import '../core/updater.dart';
 import '../ui/art.dart';
 import '../ui/cards.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'account.dart';
 import 'home.dart';
@@ -56,10 +58,12 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: AnimatedBuilder(
-      animation: _c,
-      builder: (_, _) => CustomPaint(painter: _SplashPainter(_c.value), child: const SizedBox.expand()),
+  Widget build(BuildContext context) => FullScreen(
+    child: Scaffold(
+      body: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => CustomPaint(painter: _SplashPainter(_c.value), child: const SizedBox.expand()),
+      ),
     ),
   );
 }
@@ -169,9 +173,13 @@ class BlockedScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   Text(tr('Mise à jour nécessaire', 'Update required'), textAlign: TextAlign.center, style: display(26)),
                   const SizedBox(height: 18),
-                  const VersionPanel(compact: true),
-                  const SizedBox(height: 8),
-                  Btn(tr('Télécharger à la main', 'Download manually'), () => Native.openUrl(updater.page), color: C.panel2),
+                  if (kIsWeb && !Native.desktop)
+                    Btn(tr('RECHARGER', 'RELOAD'), Native.installUpdate, icon: Icons.refresh_rounded, color: C.gold)
+                  else ...[
+                    const VersionPanel(compact: true),
+                    const SizedBox(height: 8),
+                    Btn(tr('Télécharger à la main', 'Download manually'), () => Native.openUrl(updater.page), color: C.panel2),
+                  ],
                 ],
               ),
             ),
@@ -262,7 +270,7 @@ class _IntroScreenState extends State<IntroScreen> {
                       ],
                     ),
                   ),
-                  if (!wide)
+                  if (!wide || box.maxHeight > 700)
                     Padding(
                       padding: EdgeInsets.only(top: box.maxHeight * .04),
                       child: LogoView(width: min(300, box.maxWidth * .7)),

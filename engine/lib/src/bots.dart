@@ -86,8 +86,7 @@ class BotBrain {
     BotLevel.expert => 0.5,
   };
 
-  bool _chance(int easy, int normal, int hard, int expert) =>
-      rng.nextInt(100) < [easy, normal, hard, expert][level.index];
+  bool _chance(int easy, int normal, int hard, int expert) => rng.nextInt(100) < [easy, normal, hard, expert][level.index];
 
   /// Temps de réflexion naturel, en millisecondes.
   int thinkMs(GameView v) {
@@ -107,9 +106,7 @@ class BotBrain {
     if (v.mustReact) return _react(v);
     if (!v.myTurn) return null;
     final unseen = _unseen(v);
-    final playable = v.config.drawRule == DrawRule.none || unseen.isEmpty
-        ? 0.0
-        : unseen.where((c) => checkPlay(_noDrawn(v.table), [c]) == null).length / unseen.length;
+    final playable = v.config.drawRule == DrawRule.none || unseen.isEmpty ? 0.0 : unseen.where((c) => checkPlay(_noDrawn(v.table), [c]) == null).length / unseen.length;
     final sight = _Sight(
       config: v.config,
       table: v.table,
@@ -138,15 +135,10 @@ class BotBrain {
     return a;
   }
 
-  static TableContext _noDrawn(TableContext t) =>
-      TableContext(config: t.config, pile: t.pile, revolution: t.revolution, silence: t.silence);
+  static TableContext _noDrawn(TableContext t) => TableContext(config: t.config, pile: t.pile, revolution: t.revolution, silence: t.silence);
 
   static List<GameCard> _unseen(GameView v) {
-    final known = {
-      for (final c in v.hand) c.id,
-      for (final c in v.seen) c.id,
-      for (final p in v.pile) ...p.map((c) => c.id),
-    };
+    final known = {for (final c in v.hand) c.id, for (final c in v.seen) c.id, for (final p in v.pile) ...p.map((c) => c.id)};
     return buildDeck(v.config).where((c) => !known.contains(c.id)).toList();
   }
 
@@ -163,16 +155,11 @@ class BotBrain {
   Map<String, dynamic> _react(GameView v) {
     final x = v.pending!;
     final shield = v.hand.any((c) => c.power == Power.shield);
-    final stack = v.config.stackAttacks &&
-        v.silence == 0 &&
-        x.power == Power.attack &&
-        v.hand.any((c) => c.power == Power.attack);
+    final stack = v.config.stackAttacks && v.silence == 0 && x.power == Power.attack && v.hand.any((c) => c.power == Power.attack);
     if (stack && _chance(35, 60, 90, 95)) return {'a': 'react', 'k': 'stack'};
     if (shield) {
       final danger = v.players.any((p) => p.active && p.count <= 3);
-      final use = x.power == Power.attack || v.hand.length <= 4 || danger
-          ? _chance(65, 92, 100, 100)
-          : _chance(50, 70, 55, 50);
+      final use = x.power == Power.attack || v.hand.length <= 4 || danger ? _chance(65, 92, 100, 100) : _chance(50, 70, 55, 50);
       if (use) return {'a': 'react', 'k': 'shield'};
     }
     return {'a': 'react', 'k': 'accept'};
@@ -231,7 +218,13 @@ class BotBrain {
     final stuckPile = !s.table.open && s.table.size == 1 && s.table.strength(s.table.pile.last.value) >= 9;
     switch (c.power!) {
       case Power.attack:
-        v += nextFoe ? (nextCount <= 2 ? 15 : nextCount <= 4 ? 8 : 4) : -12;
+        v += nextFoe
+            ? (nextCount <= 2
+                  ? 15
+                  : nextCount <= 4
+                  ? 8
+                  : 4)
+            : -12;
       case Power.block:
         v += nextFoe ? (nextCount <= 2 ? 12 : 3) : -10;
         if (s.opponents.length == 1) v += 4;
@@ -286,9 +279,7 @@ class BotBrain {
         final e = GameEngine(st, rng);
         final opt = options[o];
         final id = v.players[v.me].id;
-        e.apply(id, opt.cards.isEmpty
-            ? {'a': opt.draw ? 'draw' : 'pass'}
-            : {'a': 'play', 'c': GameCard.codes(opt.cards), 'g': opt.target, 'call': true}, 0);
+        e.apply(id, opt.cards.isEmpty ? {'a': opt.draw ? 'draw' : 'pass'} : {'a': 'play', 'c': GameCard.codes(opt.cards), 'g': opt.target, 'call': true}, 0);
         final steps = v.activeSeats.length * 3;
         for (var k = 0; k < steps && st.phase != Phase.roundEnd && st.phase != Phase.gameEnd; k++) {
           if (!st.players[v.me].active) break;
@@ -335,8 +326,8 @@ class BotBrain {
       ..silenceUntil = v.turnNo + v.silence
       ..doublePower = v.doublePower
       ..roundOrder = List.of(v.roundOrder)
-      ..deadline = 1 << 40
-      ..roundDeadline = 1 << 41;
+      ..deadline = 1099511627776
+      ..roundDeadline = 2199023255552;
   }
 
   static double _evaluate(GameState st, int me) {
@@ -383,11 +374,7 @@ class BotBrain {
       ),
       plays,
     ).first;
-    e.apply(
-      p.id,
-      o.cards.isEmpty ? {'a': 'pass'} : {'a': 'play', 'c': GameCard.codes(o.cards), 'g': o.target, 'call': true},
-      0,
-    );
+    e.apply(p.id, o.cards.isEmpty ? {'a': 'pass'} : {'a': 'play', 'c': GameCard.codes(o.cards), 'g': o.target, 'call': true}, 0);
     e.takeEvents();
   }
 }

@@ -1,5 +1,12 @@
 # Historique
 
+## 1.2.0
+- Version navigateur : affichage téléphone ou PC choisi automatiquement.
+- Application Windows avec mises à jour automatiques.
+- Parties communes entre Android, Windows et navigateur.
+- Affichage PC : menu sur le côté, grande table, survol, clic droit, clavier, plein écran.
+- Les liens d'invitation ouvrent le salon dans le navigateur.
+
 ## 1.1.0
 - Connexion avec Google, y compris pour sauvegarder un compte invité.
 - Le pseudo choisi à la première connexion est réservé en ligne tout de suite.

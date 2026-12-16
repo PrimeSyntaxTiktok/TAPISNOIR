@@ -22,7 +22,7 @@ ThemeData buildTheme() {
     highlightColor: Colors.transparent,
   );
   return base.copyWith(
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _Zoom()}),
+    pageTransitionsTheme: PageTransitionsTheme(builders: {for (final p in TargetPlatform.values) p: const _Zoom()}),
     textSelectionTheme: const TextSelectionThemeData(cursorColor: C.blue, selectionHandleColor: C.blue),
   );
 }
@@ -96,7 +96,7 @@ class Tap extends StatefulWidget {
 }
 
 class _TapState extends State<Tap> {
-  bool _down = false;
+  bool _down = false, _over = false;
   void _set(bool v) {
     if (_down != v && mounted) setState(() => _down = v);
   }
@@ -106,19 +106,30 @@ class _TapState extends State<Tap> {
     button: true,
     enabled: widget.onTap != null,
     label: widget.label,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: widget.onTap == null ? null : (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      onLongPress: widget.onLong,
-      onTap: widget.onTap == null
-          ? null
-          : () {
-              if (widget.sound) audio.tap();
-              widget.onTap!();
-            },
-      child: widget.builder?.call(_down ? 1 : 0) ?? AnimatedScale(scale: _down ? .95 : 1, duration: const Duration(milliseconds: 80), child: widget.child),
+    child: MouseRegion(
+      cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      onEnter: widget.onTap == null ? null : (_) => setState(() => _over = true),
+      onExit: (_) => _over ? setState(() => _over = false) : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: widget.onTap == null ? null : (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        onLongPress: widget.onLong,
+        onSecondaryTap: widget.onLong,
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                if (widget.sound) audio.tap();
+                widget.onTap!();
+              },
+        child: AnimatedOpacity(
+          // Survol : léger éclat, sans bouger la mise en page.
+          opacity: _over && !_down ? .84 : 1,
+          duration: const Duration(milliseconds: 90),
+          child: widget.builder?.call(_down ? 1 : 0) ?? AnimatedScale(scale: _down ? .95 : 1, duration: const Duration(milliseconds: 80), child: widget.child),
+        ),
+      ),
     ),
   );
 }
@@ -241,7 +252,8 @@ class Badged extends StatelessWidget {
 }
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.pad = const EdgeInsets.all(14), this.color, this.border, this.onTap, this.cut = 16});
+  const Panel({super.key, required this.child, this.pad = const EdgeInsets.all(14), this.color, this.border, this.onTap, this.cut = 16, this.flat = false});
+  final bool flat;
   final Widget child;
   final EdgeInsets pad;
   final Color? color, border;
@@ -251,7 +263,7 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = color ?? C.panel;
     final p = CustomPaint(
-      painter: _ShardPainter([shade(k, .06), shade(k, -.16)], cut, border: border ?? const Color(0x1FFFFFFF)),
+      painter: _ShardPainter(flat ? [k, k] : [shade(k, .06), shade(k, -.16)], cut, border: border ?? const Color(0x1FFFFFFF)),
       child: Padding(padding: pad, child: child),
     );
     return onTap == null ? p : Tap(onTap: onTap, child: p);

@@ -12,12 +12,12 @@ class TableGeo {
   TableGeo(this.size, {required this.seats, required this.me, this.top = 0, this.bottom = 0, this.left = 0, this.right = 0}) {
     final w = size.width - left - right, h = size.height - top - bottom;
     wide = w > h * 1.05;
-    cardW = wide ? (h * .165).clamp(48.0, 96.0) : min(w * .205, h * .118).clamp(56.0, 104.0);
+    cardW = wide ? (h * .165).clamp(48.0, 150.0) : min(w * .205, h * .118).clamp(56.0, 104.0);
     final cardH = cardW / kCardRatio;
     final handH = cardH + 24;
     final base = size.height - bottom;
     if (wide) {
-      final act = (w * .19).clamp(132.0, 210.0);
+      final act = (w * .19).clamp(132.0, h > 640 ? 250.0 : 210.0);
       hand = Rect.fromLTRB(left + 130, base - handH, size.width - right - act - 10, base);
       actions = Rect.fromLTRB(size.width - right - act, base - handH - 18, size.width - right - 6, base - 6);
       meBox = Rect.fromLTWH(left + 8, base - 84, 70, 76);
@@ -31,7 +31,7 @@ class TableGeo {
       table = Rect.fromLTRB(left + 4, top + 56, size.width - right - 4, hand.top - 74);
     }
     final others = me < 0 ? seats : seats - 1;
-    scale = wide ? (table.height / 290).clamp(.62, 1.35) : min(w / (others < 3 ? 330 : 375), table.height / (others > 5 ? 345 : 300)).clamp(.7, 1.5);
+    scale = wide ? (table.height / 290).clamp(.62, 1.8) : min(w / (others < 3 ? 330 : 375), table.height / (others > 5 ? 345 : 300)).clamp(.7, 1.5);
     seatSize = Size(80, 80) * scale;
     final inner = Rect.fromLTRB(table.left + seatSize.width / 2, table.top + seatSize.height / 2, table.right - seatSize.width / 2, table.bottom - seatSize.height / 2);
     final slots = (wide ? _wide : _tall)[others.clamp(1, 8) - 1];

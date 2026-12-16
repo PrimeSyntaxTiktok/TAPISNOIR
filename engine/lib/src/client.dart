@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:math';
 
 import 'config.dart';
@@ -20,97 +19,6 @@ abstract class RoomLink {
   /// Envoie un message au salon. Les erreurs réseau sont gérées par le transport.
   void send(Map<String, dynamic> message);
   Future<void> close();
-}
-
-/// Fait tourner un [RoomHost] dans un isolat : les bots Expert ne ralentissent jamais l'affichage.
-class HostIsolate {
-  HostIsolate._(this._isolate, this._out, this._in);
-
-  final Isolate _isolate;
-  final ReceivePort _out;
-  final SendPort _in;
-  void Function(String to, String channel, Map<String, dynamic> payload)? onSend;
-  void Function(Map<String, dynamic> snapshot)? onSnapshot;
-
-  static Future<HostIsolate> spawn({
-    required String hostId,
-    required String code,
-    required RulesConfig config,
-    bool isPublic = false,
-    bool ranked = false,
-    bool snapshots = false,
-    Map<dynamic, dynamic>? restore,
-  }) async {
-    final out = ReceivePort(), ready = Completer<SendPort>();
-    late final HostIsolate h;
-    final early = <dynamic>[];
-    var bound = false;
-    out.listen((m) {
-      if (m is SendPort) {
-        ready.complete(m);
-      } else if (!bound) {
-        early.add(m);
-      } else {
-        h._dispatch(m as List);
-      }
-    });
-    final iso = await Isolate.spawn(_run, [
-      out.sendPort, hostId, code, config.toJson(), isPublic, ranked, snapshots, restore, //
-    ]);
-    h = HostIsolate._(iso, out, await ready.future);
-    bound = true;
-    for (final m in early) {
-      scheduleMicrotask(() => h._dispatch(m as List));
-    }
-    return h;
-  }
-
-  void _dispatch(List<dynamic> m) {
-    if (m[0] == 's') {
-      onSend?.call(m[1] as String, m[2] as String, (m[3] as Map).cast<String, dynamic>());
-    } else {
-      onSnapshot?.call((m[1] as Map).cast<String, dynamic>());
-    }
-  }
-
-  void receive(String from, Map<dynamic, dynamic> msg) => _in.send(['r', from, msg]);
-  void setConnected(String id, bool on) => _in.send(['c', id, on]);
-  void announce() => _in.send(['a']);
-
-  void close() {
-    _isolate.kill();
-    _out.close();
-  }
-
-  static void _run(List<dynamic> a) {
-    final out = a[0] as SendPort, rx = ReceivePort();
-    int clock() => DateTime.now().millisecondsSinceEpoch;
-    void send(String to, String ch, Map<String, dynamic> p) => out.send(['s', to, ch, p]);
-    final host = a[7] != null
-        ? RoomHost.restore(a[7] as Map, hostId: a[1] as String, send: send, clock: clock)
-        : RoomHost(
-            hostId: a[1] as String,
-            code: a[2] as String,
-            config: RulesConfig.fromJson(a[3] as Map),
-            isPublic: a[4] as bool,
-            ranked: a[5] as bool,
-            send: send,
-            clock: clock,
-          );
-    if (a[6] as bool) host.onChange = () => out.send(['p', host.snapshot()]);
-    out.send(rx.sendPort);
-    rx.listen((m) {
-      switch ((m as List)[0]) {
-        case 'r':
-          host.receive(m[1] as String, m[2] as Map);
-        case 'c':
-          host.setConnected(m[1] as String, m[2] as bool);
-        case 'a':
-          host.announce();
-      }
-    });
-    Timer.periodic(const Duration(milliseconds: 120), (_) => host.tick());
-  }
 }
 
 /// Lien direct avec un arbitre du même appareil (hors ligne, ou hôte d'un salon).
@@ -141,16 +49,7 @@ class LocalLink implements RoomLink {
 }
 
 class PlayerCard {
-  const PlayerCard({
-    required this.name,
-    this.avatar = 'fox',
-    this.frame = 'plain',
-    this.title = 'rookie',
-    this.back = 'classic',
-    this.level = 1,
-    this.rating = 1000,
-    this.games = 0,
-  });
+  const PlayerCard({required this.name, this.avatar = 'fox', this.frame = 'plain', this.title = 'rookie', this.back = 'classic', this.level = 1, this.rating = 1000, this.games = 0});
   final String name, avatar, frame, title, back;
   final int level, rating, games;
 
@@ -161,12 +60,7 @@ class PlayerCard {
 }
 
 class ChatLine {
-  ChatLine(Map<dynamic, dynamic> j)
-    : seq = j['s'] as int,
-      from = j['f'] as String,
-      name = j['n'] as String,
-      text = j['m'] as String?,
-      quick = j['k'] as String?;
+  ChatLine(Map<dynamic, dynamic> j) : seq = j['s'] as int, from = j['f'] as String, name = j['n'] as String, text = j['m'] as String?, quick = j['k'] as String?;
   final int seq;
   final String from, name;
   final String? text, quick;
@@ -213,8 +107,7 @@ class RoomClient {
   RoomMember? member(String id) => members.where((m) => m.id == id).firstOrNull;
 
   void hello() => link.send(card.toHello());
-  void send(Map<String, dynamic> m) =>
-      link.send({...m, 'id': '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_rng.nextInt(1 << 30).toRadixString(36)}'});
+  void send(Map<String, dynamic> m) => link.send({...m, 'id': '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_rng.nextInt(1 << 30).toRadixString(36)}'});
   void act(Map<String, dynamic> a) => send({'t': 'act', 'a': a});
 
   /// Temps restant pour l'action en cours, corrigé de l'âge du message.

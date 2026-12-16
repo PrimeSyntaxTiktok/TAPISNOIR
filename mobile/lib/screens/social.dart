@@ -131,6 +131,22 @@ List<Widget> _inviteLines(BuildContext context) => [
     ),
 ];
 
+class FriendLine extends StatelessWidget {
+  const FriendLine(this.f, {super.key});
+  final Friend f;
+  @override
+  Widget build(BuildContext context) => _Line(
+    avatar: f.profile.avatar,
+    frame: f.profile.frame,
+    name: f.profile.name,
+    sub: statusText(f.status),
+    subColor: statusColor(f.status),
+    grey: f.status == 'off',
+    onTap: () => go(context, PlayerScreen(f.profile.uid, f.profile.name)),
+    trailing: [IconBtn(Icons.chat_rounded, () => go(context, ThreadScreen(f.profile.uid, f.profile.name)), label: 'Message', badge: f.unread > 0 ? 1 : 0, size: 42)],
+  );
+}
+
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
   @override
@@ -188,17 +204,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   if (_tab == 0) ...[
                     ..._inviteLines(context),
                     if (friends.isEmpty) Empty(Icons.group_rounded, tr('Aucun ami pour l’instant', 'No friends yet')),
-                    for (final f in friends)
-                      _Line(
-                        avatar: f.profile.avatar,
-                        frame: f.profile.frame,
-                        name: f.profile.name,
-                        sub: statusText(f.status),
-                        subColor: statusColor(f.status),
-                        grey: f.status == 'off',
-                        onTap: () => go(context, PlayerScreen(f.profile.uid, f.profile.name)),
-                        trailing: [IconBtn(Icons.chat_rounded, () => go(context, ThreadScreen(f.profile.uid, f.profile.name)), label: 'Message', badge: f.unread > 0 ? 1 : 0, size: 42)],
-                      ),
+                    for (final f in friends) FriendLine(f),
                   ] else if (_tab == 1) ...[
                     if (c.requests.isEmpty) Empty(Icons.person_add_rounded, tr('Aucune demande', 'No requests')),
                     ..._requestLines(context),
