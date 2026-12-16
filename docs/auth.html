@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b14">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer-when-downgrade">
+  <title>CARD CHAOS</title>
+  <link rel="icon" type="image/png" href="icone.png">
+  <style>
+    @font-face { font-family: Lilita; src: url(fonts/LilitaOne-Regular.ttf); }
+    @font-face { font-family: Outfit; src: url(fonts/Outfit-600.ttf); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; color: #fff; text-align: center;
+      font: 600 17px/1.4 Outfit, system-ui, sans-serif;
+      background: radial-gradient(60% 45% at 10% 0, #16306b, transparent), radial-gradient(60% 45% at 100% 30%, #2b1c59, transparent), radial-gradient(70% 40% at 20% 100%, #3d1029, transparent), #080b14; }
+    main { width: min(380px, 100%); display: grid; justify-items: center; }
+    img { width: 112px; border-radius: 26px; }
+    h1 { margin: 18px 0 4px; font: 34px/1.1 Lilita, Outfit, sans-serif; letter-spacing: .5px; }
+    p { margin: 0 0 20px; min-height: 1.4em; color: #a9b2c7; }
+    p.err { color: #ff5a7b; } p.ok { color: #18c77a; }
+    .btn { width: 100%; min-height: 62px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 0; cursor: pointer; text-decoration: none;
+      font: 20px Lilita, Outfit, sans-serif; letter-spacing: .6px; color: #080b14; background: #fff; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+    .btn:active { transform: translateY(2px); }
+    .btn:focus-visible { box-shadow: inset 0 0 0 4px #3478ff; outline: 0; }
+    .btn svg { width: 28px; }
+    #back { color: #fff; background: linear-gradient(#5b93ff, #2a66e6); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icone.png" alt="">
+    <h1>CARD CHAOS</h1>
+    <p id="msg" role="status"></p>
+    <button class="btn" id="go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="label"></span></button>
+    <a class="btn" id="back" hidden></a>
+  </main>
+  <script src="vendor/firebase-app-compat.js"></script>
+  <script src="vendor/firebase-auth-compat.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>
