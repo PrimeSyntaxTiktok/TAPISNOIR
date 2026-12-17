@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Compile CARD CHAOS pour Android et range tout dans releases/.
+"""Compile Tapis Noir pour Android et range tout dans releases/.
 
 Usage : python scripts/build.py [--rapide]
   --rapide : APK universel uniquement.

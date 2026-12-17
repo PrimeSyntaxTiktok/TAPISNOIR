@@ -379,9 +379,9 @@ class _BackdropPainter extends CustomPainter {
   final bool cards;
 
   static const _faces = [
-    GameCard.number(0, Suit.red, 12), GameCard.power(1, Power.chaos), GameCard.number(2, Suit.blue, 7), //
-    GameCard.power(3, Power.domination), GameCard.number(4, Suit.green, 9), null, GameCard.number(5, Suit.yellow, 4),
-    GameCard.power(6, Power.attack), null, GameCard.power(7, Power.shield),
+    GameCard.number(0, Suit.red, 7), GameCard.french(1, Pip.spade, 14), GameCard.number(2, Suit.blue, 4), //
+    GameCard.special(3, Special.plus, value: 15), GameCard.french(4, Pip.heart, 12), null, GameCard.number(5, Suit.yellow, 9),
+    GameCard.french(6, Pip.club, 13), null, GameCard.special(7, Special.wild),
   ];
 
   @override

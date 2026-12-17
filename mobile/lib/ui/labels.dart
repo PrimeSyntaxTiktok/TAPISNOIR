@@ -6,10 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
 import 'art.dart';
+import 'deck.dart';
 
 String modeName(GameMode m) => switch (m) {
   GameMode.classic => tr('Classique', 'Classic'),
-  GameMode.president => tr('Président', 'President'),
+  GameMode.president => tr('Hiérarchie', 'Hierarchy'),
   GameMode.colors => tr('Couleurs', 'Colors'),
   GameMode.extreme => tr('Chaos extrême', 'Extreme Chaos'),
   GameMode.turbo => 'Turbo',
@@ -18,8 +19,56 @@ String modeName(GameMode m) => switch (m) {
   GameMode.teams => tr('Équipes', 'Teams'),
   GameMode.tournament => tr('Tournoi', 'Tournament'),
   GameMode.custom => tr('Personnalisé', 'Custom'),
+  _ => gameName(m.game),
 };
-String modeNameOf(String id) => modeName(GameMode.values.asNameMap()[id] ?? GameMode.classic);
+
+String gameName(Game g) => switch (g) {
+  Game.quinze => '+15',
+  Game.president => tr('Président', 'President'),
+  Game.huit => tr('8 américain', 'Crazy Eights'),
+  Game.menteur => tr('Menteur', 'Liar'),
+  Game.bataille => tr('Bataille', 'War'),
+  Game.chevaux => tr('Petits chevaux', 'Ludo Horses'),
+  Game.chaos => 'Chaos',
+};
+
+String gameText(Game g) => switch (g) {
+  Game.quinze => tr('Vide ta main. Gare aux +4, +6, +8 et +15.', 'Empty your hand. Beware of +4, +6, +8 and +15.'),
+  Game.president => tr('Monte au pouvoir, ou finis dernier.', 'Rise to power, or end up last.'),
+  Game.huit => tr('Même couleur, même valeur, et le 8 commande.', 'Same suit, same rank, and the 8 rules.'),
+  Game.menteur => tr('Bluffe. Ou démasque.', 'Bluff. Or call it.'),
+  Game.bataille => tr('La plus forte emporte tout.', 'The highest takes all.'),
+  Game.chevaux => tr('Quatre chevaux, un dé, un seul centre.', 'Four horses, one die, one center.'),
+  Game.chaos => tr('Pouvoirs, événements et combinaisons.', 'Powers, events and combos.'),
+};
+
+Color gameColor(Game g) => const [Color(0xFFE5304E), Color(0xFFE0A93B), Color(0xFF2F6FE4), Color(0xFF9A4DE0), Color(0xFF8C98B4), Color(0xFF1FA866), C.violet][g.index];
+
+/// Modes d'un jeu ; seul le Chaos en a plusieurs.
+List<GameMode> modesOf(Game g) => [
+  for (final m in GameMode.values)
+    if (m.game == g) m,
+];
+
+/// Cri de l'avant-dernière carte.
+String callWord(RulesConfig c) => switch (c.game) {
+  Game.quinze => tr('UNE !', 'ONE!'),
+  Game.huit => tr('CARTE !', 'CARD!'),
+  _ => 'CHAOS !',
+};
+
+String houseName(HouseRule h) => switch (h) {
+  HouseRule.stack => tr('Même + sur même +', 'Same + on same +'),
+  HouseRule.blackLoses => tr('Finir sur une noire : perdu', 'Ending on a black card loses'),
+  HouseRule.keepDrawing => tr('Piocher jusqu’à pouvoir jouer', 'Draw until playable'),
+  HouseRule.revolution => tr('Révolution au carré', 'Four of a kind: revolution'),
+  HouseRule.twoCloses => tr('Le 2 ferme le pli', 'The 2 closes the trick'),
+  HouseRule.twoLoses => tr('Finir sur un 2 : dernier', 'Ending on a 2: last'),
+  HouseRule.equalSkips => tr('Même valeur : le suivant saute', 'Same rank: next player skipped'),
+  HouseRule.deepWar => tr('Deux cartes cachées en bataille', 'Two hidden cards in a war'),
+  HouseRule.exactHome => tr('Compte exact pour le centre', 'Exact roll to reach the center'),
+};
+String modeNameOf(String id) => modeName(GameMode.values.asNameMap()[id] ?? GameMode.quinze);
 
 String modeText(GameMode m) => switch (m) {
   GameMode.classic => tr('Même couleur ou valeur plus haute.', 'Same color or higher value.'),
@@ -32,11 +81,14 @@ String modeText(GameMode m) => switch (m) {
   GameMode.teams => tr('2 contre 2, 3 contre 3 ou 4 contre 4.', '2v2, 3v3 or 4v4.'),
   GameMode.tournament => tr('Huit joueurs, trois tours, un champion.', 'Eight players, three stages, one champion.'),
   GameMode.custom => tr('Tes règles.', 'Your rules.'),
+  _ => gameText(m.game),
 };
 
-Color modeColor(GameMode m) => const [
-  C.blue, C.gold, C.green, C.red, Color(0xFFFF7A2E), Color(0xFF14C8C8), Color(0xFF7F90B8), Color(0xFF4C9BFF), C.violet, Color(0xFFF03CC8), //
-][m.index];
+Color modeColor(GameMode m) => m.game != Game.chaos
+    ? gameColor(m.game)
+    : const [
+        C.blue, C.gold, C.green, C.red, Color(0xFFFF7A2E), Color(0xFF14C8C8), Color(0xFF7F90B8), Color(0xFF4C9BFF), C.violet, Color(0xFFF03CC8), //
+      ][m.index];
 
 void paintMode(Canvas c, Rect r, GameMode m) {
   switch (m) {
@@ -69,8 +121,117 @@ void paintMode(Canvas c, Rect r, GameMode m) {
             ..drawCircle(Offset(x, y), 5, fill(Colors.white));
         }
       });
+    case _:
+      paintGame(c, r, m.game);
   }
 }
+
+/// Emblème d'un jeu, lisible à 36 comme à 120 pixels.
+void paintGame(Canvas c, Rect r, Game g) => inBox(c, r, () {
+  void card(String code, double x, double y, double w, double a) {
+    c
+      ..save()
+      ..translate(x, y)
+      ..rotate(a)
+      ..drawRRect(RRect.fromRectXY(Rect.fromCenter(center: const Offset(1.5, 3), width: w, height: w / .7), w * .1, w * .1), fill(const Color(0x66000000)))
+      ..scale(w / 252)
+      ..translate(-126, -180);
+    final k = GameCard.parse('$code.0');
+    k.pip != null ? paintFrench(c, k) : paintQuinze(c, k);
+    c.restore();
+  }
+
+  switch (g) {
+    case Game.quinze:
+      card('r+2', 28, 54, 42, -.28);
+      card('b7', 72, 54, 42, .28);
+      card('n+15', 50, 50, 54, 0);
+    case Game.president:
+      card('s2', 34, 60, 46, -.2);
+      card('h13', 64, 60, 46, .16);
+      c
+        ..drawPath(svg('M26 34 L22 8 L38 20 L50 3 L62 20 L78 8 L74 34 Z'), grad(const Rect.fromLTWH(20, 0, 60, 36), const [Color(0xFFFFF1C9), C.gold, Color(0xFFB9781A)]))
+        ..drawPath(svg('M26 34 L22 8 L38 20 L50 3 L62 20 L78 8 L74 34 Z'), line(const Color(0xFF4A2C05), 2));
+    case Game.huit:
+      card('h8', 34, 52, 50, -.2);
+      card('s8', 66, 52, 50, .18);
+    case Game.menteur:
+      for (final (x, a) in const [(30.0, -.3), (50.0, 0.0), (70.0, .3)]) {
+        c
+          ..save()
+          ..translate(x, 44)
+          ..rotate(a);
+        final q = RRect.fromRectXY(const Rect.fromLTWH(-21, -30, 42, 60), 5, 5);
+        c
+          ..drawRRect(q.shift(const Offset(1.5, 3)), fill(const Color(0x66000000)))
+          ..drawRRect(q, fill(const Color(0xFFF5EFDF)))
+          ..drawRRect(q.deflate(3), grad(q.outerRect, const [Color(0xFF7B35C4), Color(0xFF34105E)]))
+          ..drawRRect(q.deflate(7), line(const Color(0x66FFFFFF), 1.2))
+          ..restore();
+      }
+      c
+        ..drawPath(svg('M8 62 C20 54 38 56 50 64 C62 56 80 54 92 62 C92 82 78 94 66 92 C58 91 54 84 50 80 C46 84 42 91 34 92 C22 94 8 82 8 62 Z'), fill(const Color(0xFF14151B)))
+        ..drawPath(svg('M8 62 C20 54 38 56 50 64 C62 56 80 54 92 62 C92 82 78 94 66 92 C58 91 54 84 50 80 C46 84 42 91 34 92 C22 94 8 82 8 62 Z'), line(const Color(0xFFE9BE62), 3))
+        ..drawPath(svg('M22 72 Q32 64 42 74 Q31 82 22 72 Z M78 72 Q68 64 58 74 Q69 82 78 72 Z'), fill(Colors.white));
+    case Game.bataille:
+      card('s14', 30, 50, 50, -.14);
+      card('h14', 70, 50, 50, .14);
+      c
+        ..drawPath(svg('M56 22 L38 54 L49 54 L43 80 L64 44 L52 44 Z'), line(const Color(0xFF14151B), 7))
+        ..drawPath(svg('M56 22 L38 54 L49 54 L43 80 L64 44 L52 44 Z'), fill(C.gold));
+    case Game.chevaux:
+      paintHorse(c, const Rect.fromLTWH(2, 4, 62, 88), const Color(0xFF1FA866));
+      paintDie(c, const Rect.fromLTWH(54, 52, 42, 42), 6);
+    case Game.chaos:
+      paintVortex(c, const Rect.fromLTWH(4, 4, 92, 92));
+      c.drawCircle(const Offset(50, 50), 7, fill(Colors.white));
+  }
+});
+
+final Path _horse = svg('M30 82 C30 66 44 58 44 46 C38 50 30 54 24 52 C18 50 16 44 20 40 C28 30 32 18 46 12 L48 4 L56 11 C74 14 82 32 80 54 C79 66 74 72 74 82 Z');
+
+/// Pion du jeu des petits chevaux : tête tournée, socle vernis.
+void paintHorse(Canvas c, Rect r, Color k) => inBox(c, r, () {
+  const box = Rect.fromLTWH(16, 4, 66, 92);
+  c
+    ..drawOval(const Rect.fromLTWH(14, 84, 76, 15), fill(const Color(0x55000000)))
+    ..drawRRect(
+      RRect.fromRectXY(const Rect.fromLTWH(20, 80, 62, 15), 7, 7),
+      grad(const Rect.fromLTWH(20, 80, 62, 15), [shade(k, .35), shade(k, -.45)], a: Alignment.centerLeft, b: Alignment.centerRight),
+    )
+    ..drawPath(_horse, grad(box, [shade(k, .5), k, shade(k, -.5)], a: Alignment.centerLeft, b: Alignment.centerRight))
+    ..drawPath(_horse, line(shade(k, -.65), 2.6))
+    ..drawPath(svg('M56 11 C66 22 70 34 68 48 C66 60 62 66 62 80 L74 82 C74 72 79 66 80 54 C82 32 74 14 56 11 Z'), fill(shade(k, -.35)))
+    ..drawPath(svg('M40 20 C34 28 31 34 26 42'), line(Colors.white.withValues(alpha: .5), 3))
+    ..drawCircle(const Offset(45, 27), 3.4, fill(const Color(0xFF14151B)))
+    ..drawCircle(const Offset(46, 26), 1.1, fill(Colors.white));
+});
+
+const List<List<int>> _pips = [
+  [4],
+  [0, 8],
+  [0, 4, 8],
+  [0, 2, 6, 8],
+  [0, 2, 4, 6, 8],
+  [0, 2, 3, 5, 6, 8],
+];
+
+/// Dé ivoire ; 0 : face sans points.
+void paintDie(Canvas c, Rect r, int n) => inBox(c, r, () {
+  final q = RRect.fromRectXY(const Rect.fromLTWH(5, 5, 90, 90), 20, 20);
+  c
+    ..drawRRect(q.shift(const Offset(3, 7)), fill(const Color(0x55000000)))
+    ..drawRRect(q, grad(unit, const [Colors.white, Color(0xFFF6F0E2), Color(0xFFCFC5AE)]))
+    ..drawRRect(q.deflate(6), grad(unit, const [Color(0x00FFFFFF), Color(0x40FFFFFF)]))
+    ..drawRRect(q, line(const Color(0xFFB3A88F), 1.5));
+  if (n < 1) return;
+  for (final i in _pips[n - 1]) {
+    final o = Offset(26 + (i % 3) * 24, 26 + (i ~/ 3) * 24);
+    c
+      ..drawCircle(o + const Offset(.8, 1.4), 9, fill(Colors.white))
+      ..drawCircle(o, 9, grad(Rect.fromCircle(center: o, radius: 9), const [Color(0xFF05060A), Color(0xFF3A3F50)]));
+  }
+});
 
 void paintTrophy(Canvas c, Rect r) => inBox(c, r, () {
   final g = grad(unit, const [Color(0xFFFFF1C9), C.gold, Color(0xFFE08E1A)]);
@@ -224,6 +385,19 @@ String errText(String code) {
   if (code.startsWith('config.')) return configText(code.substring(7));
   return switch (code) {
     'notPlayable' => tr('Cette carte ne passe pas.', 'That card doesn’t fit.'),
+    'oneCard' => tr('Une seule carte à la fois.', 'One card at a time.'),
+    'debt' => tr('Pose le même + ou pioche.', 'Play the same + or draw.'),
+    'noMix' => tr('Un + ne se pose que sur le même +.', 'A + only goes on the same +.'),
+    'needSuit' => tr('Choisis une couleur.', 'Pick a color.'),
+    'mustDraw' => tr('Pioche d’abord.', 'Draw first.'),
+    'alreadyDrew' => tr('Tu as déjà pioché.', 'You already drew.'),
+    'giveCount' => tr('Ce n’est pas le bon nombre de cartes.', 'Wrong number of cards.'),
+    'needRank' => tr('Choisis la valeur à annoncer.', 'Pick the rank to announce.'),
+    'deadRank' => tr('Cette valeur est sortie du jeu.', 'That rank is out of the game.'),
+    'nothingToDoubt' => tr('Rien à contester.', 'Nothing to challenge.'),
+    'mustRoll' => tr('Lance le dé.', 'Roll the die.'),
+    'alreadyRolled' => tr('Choisis un cheval.', 'Pick a horse.'),
+    'cannotMove' => tr('Ce cheval ne peut pas avancer.', 'That horse cannot move.'),
     'comboSize' => tr('Il faut le même nombre de cartes.', 'Same number of cards needed.'),
     'comboHigher' => tr('Il faut une valeur plus haute.', 'A higher value is needed.'),
     'comboMixed' => tr('Les valeurs doivent être identiques.', 'Values must match.'),
@@ -278,6 +452,7 @@ String configText(String k) => switch (k) {
   'matching' => tr('Active au moins une règle de pose.', 'Enable at least one matching rule.'),
   'values' => tr('Garde au moins 4 valeurs.', 'Keep at least 4 values.'),
   'suits' => tr('Garde au moins une couleur.', 'Keep at least one color.'),
+  'seats' => tr('Ce jeu ne se joue pas à autant.', 'Wrong number of players for this game.'),
   'tooManyPlayers' => tr('Trop de joueurs dans le salon.', 'Too many players in the room.'),
   _ => tr('Réglage invalide : $k.', 'Invalid setting: $k.'),
 };
@@ -288,4 +463,38 @@ String? boostText() {
   if (e == null) return null;
   final b = e.boost, d = e.until;
   return '${e.name} · ${tr('gains', 'rewards')} ×${b == b.roundToDouble() ? b.round() : b} · ${tr('jusqu’au', 'until')} ${d.day}/${d.month}';
+}
+
+/// Médaille d'un rang : au Président, le vrai titre ; ailleurs, celui du Chaos.
+int titleOf(RulesConfig c, int rank, int n) {
+  if (c.game != Game.president) return titleIndex(rank, n);
+  if (rank == 1) return 0;
+  if (rank == n) return 7;
+  if (n >= 4 && rank == 2) return 1;
+  if (n >= 4 && rank == n - 1) return 6;
+  return 4;
+}
+
+/// Nom d'un rang : titres du Chaos, du Président, ou simple place.
+String placeName(RulesConfig c, int rank, int n) {
+  if (c.game == Game.chaos) return titleNames(app.settings.lang)[titleIndex(rank, n)];
+  if (c.game == Game.president) {
+    return switch (titleOf(c, rank, n)) {
+      0 => tr('Président', 'President'),
+      1 => tr('Vice-président', 'Vice-president'),
+      6 => tr('Vice-clochard', 'Vice-beggar'),
+      7 => tr('Clochard', 'Beggar'),
+      _ => tr('Neutre', 'Neutral'),
+    };
+  }
+  return rank == 1
+      ? tr('1er', '1st')
+      : tr(
+          '${rank}e',
+          '$rank${rank == 2
+              ? 'nd'
+              : rank == 3
+              ? 'rd'
+              : 'th'}',
+        );
 }

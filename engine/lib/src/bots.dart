@@ -10,6 +10,8 @@ import 'engine.dart';
 import 'rules.dart';
 import 'state.dart';
 
+part 'games/bots_games.dart';
+
 /// Informations publiques nécessaires à une décision de tour.
 class _Sight {
   _Sight({
@@ -91,6 +93,7 @@ class BotBrain {
   /// Temps de réflexion naturel, en millisecondes.
   int thinkMs(GameView v) {
     final turn = v.config.turnSeconds * 1000;
+    if (v.game != Game.chaos) return min(_gameThink(v, rng), (turn * 0.5).round());
     final base = 650 + rng.nextInt(900) + min(v.plays.length, 10) * 55;
     return min(base, (turn * 0.5).round());
   }
@@ -100,6 +103,7 @@ class BotBrain {
 
   /// Décision complète, ou `null` si ce n'est pas au bot d'agir.
   Map<String, dynamic>? decide(GameView v) {
+    if (v.game != Game.chaos) return _gameDecide(v);
     if (v.mustExchange) {
       return {'a': 'give', 'c': _gift(v.hand).code};
     }

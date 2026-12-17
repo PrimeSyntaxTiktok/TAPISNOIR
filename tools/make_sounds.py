@@ -153,6 +153,14 @@ def effects():
                     for m in ms])
     save("defeat", verb(lowpass(df, 1400), 0.8, 0.35), 0.65)
 
+    # Vrais jeux : le dé qui roule, le cheval qui avance, la carte retournée.
+    def knock(f, d=0.05):
+        return lowpass(noise(d, f * 0.6, f * 2.2), f * 3) * env(int(SR * d), 0.001, 0.02, 14) + 0.5 * thud(f / 6, d)
+    save("dice", verb(mix(0.62, *[(a, (1 - a) * knock(f)) for a, f in [(0, 2600), (0.09, 2200), (0.16, 2900), (0.27, 2400),
+                                                                     (0.33, 3100), (0.41, 2000), (0.46, 2700)]]), 0.3, 0.15), 0.75)
+    save("hoof", mix(0.12, (0, knock(1500, 0.06)), (0, 0.6 * thud(240, 0.08))), 0.55)
+    save("flip", mix(0.2, (0, swish(0.1, 1500, 8000)), (0.08, 0.6 * knock(3200, 0.04))), 0.55)
+
 
 def music(name, bpm, bars, chords, style):
     beat = 60 / bpm

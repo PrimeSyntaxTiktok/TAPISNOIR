@@ -88,6 +88,30 @@ class GameState {
   int eventsFired = 0;
   List<int> roundOrder = [];
 
+  /// Perdants d'office, du premier tombé au dernier.
+  List<int> fallen = [];
+
+  /// Couleur imposée par une carte noire ou un huit (index de [Suit] ou de [Pip]), −1 sinon.
+  int asked = -1;
+
+  /// Cartes à piocher en attente et valeur du +N qui les a créées.
+  int debt = 0, debtValue = 0;
+
+  /// Menteur : valeur annoncée sur le tas (0 = tas vide) et valeurs sorties du jeu.
+  int claim = 0;
+  List<int> dead = [];
+
+  /// Bataille : cartes sorties devant chaque joueur, dont certaines face cachée.
+  List<List<GameCard>> fronts = [];
+  Set<int> faceDown = {};
+
+  /// Bataille : joueurs qui doivent encore retourner une carte.
+  Set<int> waiting = {};
+
+  /// Petits chevaux : case de chaque cheval (0 = écurie) et dé du tour (0 = à lancer).
+  List<List<int>> horses = [];
+  int die = 0;
+
   bool get revolution => turnNo < revolutionUntil;
   bool get silence => turnNo < silenceUntil;
   bool get rush => turnNo < rushUntil;
@@ -105,6 +129,8 @@ class GameState {
     revolution: revolution,
     silence: silence,
     drawn: drawnIds,
+    asked: asked,
+    debt: debtValue,
   );
 
   /// Toutes les cartes en jeu (contrôle d'intégrité).
@@ -112,6 +138,7 @@ class GameState {
     ...draw,
     ...discard,
     for (final p in pile) ...p,
+    for (final f in fronts) ...f,
     for (final p in players) ...p.hand,
   ];
 
@@ -128,6 +155,11 @@ class GameState {
     'r': round, 'tn': turnNo, 'v': version, 'dl': deadline, 'rdl': roundDeadline,
     'rev': revolutionUntil, 'sil': silenceUntil, 'rush': rushUntil, 'dbl': doublePower,
     'ef': eventsFired, 'ord': roundOrder,
+    if (config.game != Game.chaos) ...{
+      'fall': fallen, 'ask': asked, 'debt': debt, 'dv': debtValue, 'clm': claim, 'dead': dead, //
+      'fr': [for (final f in fronts) GameCard.codes(f)], 'fd': faceDown.toList(), 'wt': waiting.toList(),
+      'hz': horses, 'die': die,
+    },
   };
 
   static GameState fromJson(Map<dynamic, dynamic> j) =>
@@ -157,7 +189,18 @@ class GameState {
         ..rushUntil = j['rush'] as int
         ..doublePower = j['dbl'] as bool
         ..eventsFired = j['ef'] as int
-        ..roundOrder = _ints(j['ord']);
+        ..roundOrder = _ints(j['ord'])
+        ..fallen = _ints(j['fall'])
+        ..asked = j['ask'] as int? ?? -1
+        ..debt = j['debt'] as int? ?? 0
+        ..debtValue = j['dv'] as int? ?? 0
+        ..claim = j['clm'] as int? ?? 0
+        ..dead = _ints(j['dead'])
+        ..fronts = [for (final f in (j['fr'] as List? ?? const [])) GameCard.parseAll(f)]
+        ..faceDown = _ints(j['fd']).toSet()
+        ..waiting = _ints(j['wt']).toSet()
+        ..horses = [for (final h in (j['hz'] as List? ?? const [])) _ints(h)]
+        ..die = j['die'] as int? ?? 0;
 
   /// Vue d'un joueur : jamais le contenu des mains adverses ni de la pioche.
   Map<String, dynamic> viewFor(String? playerId, int now) {
@@ -173,10 +216,11 @@ class GameState {
             if (phase == Phase.gameEnd) 'st': p.stats,
           },
       ],
-      'hand': me < 0 ? const <String>[] : GameCard.codes(players[me].hand),
+      // À la Bataille, personne ne connaît son propre paquet.
+      'hand': me < 0 || config.game == Game.bataille ? const <String>[] : GameCard.codes(players[me].hand),
       'draw': draw.length,
       'seen': GameCard.codes(discard),
-      'pile': [for (final p in pile) GameCard.codes(p)],
+      if (config.game == Game.menteur) 'sz': [for (final p in pile) p.length] else 'pile': [for (final p in pile) GameCard.codes(p)],
       'top': topPower?.code,
       'cur': current, 'dir': direction, 'last': lastPlayer, 'passed': passed.toList(), //
       'drawn': me == current ? drawnIds.toList() : const <int>[],
@@ -189,6 +233,11 @@ class GameState {
       'sil': silence ? silenceUntil - turnNo : 0,
       'rush': rush ? rushUntil - turnNo : 0,
       'dbl': doublePower, 'ord': roundOrder,
+      if (config.game != Game.chaos) ...{
+        'fall': fallen, 'ask': asked, 'debt': debt, 'dv': debtValue, 'clm': claim, 'dead': dead, //
+        if (fronts.isNotEmpty) 'fr': [for (final f in fronts) [for (final c in f) faceDown.contains(c.id) ? '' : c.code]],
+        'wt': waiting.toList(), if (horses.isNotEmpty) 'hz': horses, 'die': die,
+      },
     };
   }
 }
@@ -243,7 +292,21 @@ class GameView {
       silence = j['sil'] as int,
       rush = j['rush'] as int,
       doublePower = j['dbl'] as bool,
-      roundOrder = _ints(j['ord']);
+      roundOrder = _ints(j['ord']),
+      fallen = _ints(j['fall']),
+      asked = j['ask'] as int? ?? -1,
+      debt = j['debt'] as int? ?? 0,
+      debtValue = j['dv'] as int? ?? 0,
+      claim = j['clm'] as int? ?? 0,
+      dead = _ints(j['dead']),
+      sizes = _ints(j['sz']),
+      fronts = [
+        for (final f in (j['fr'] as List? ?? const []))
+          [for (final c in f as List) (c as String).isEmpty ? null : GameCard.parse(c)],
+      ],
+      waiting = _ints(j['wt']).toSet(),
+      horses = [for (final h in (j['hz'] as List? ?? const [])) _ints(h)],
+      die = j['die'] as int? ?? 0;
 
   final int me;
   final RulesConfig config;
@@ -262,9 +325,26 @@ class GameView {
   final int round, turnNo, version, leftMs, roundLeftMs;
   final int revolution, silence, rush;
   final bool doublePower;
-  final List<int> roundOrder;
+  final List<int> roundOrder, fallen;
 
-  bool get myTurn => phase == Phase.turn && current == me;
+  /// Couleur imposée, dette de pioche : voir [GameState].
+  final int asked, debt, debtValue;
+
+  /// Menteur : valeur annoncée, valeurs sorties et taille de chaque pose du tas.
+  final int claim;
+  final List<int> dead, sizes;
+
+  /// Bataille : cartes sorties (`null` = face cachée) et joueurs attendus.
+  final List<List<GameCard?>> fronts;
+  final Set<int> waiting;
+  final List<List<int>> horses;
+  final int die;
+
+  Game get game => config.game;
+  bool get myTurn => phase == Phase.turn && (game == Game.bataille ? waiting.contains(me) : current == me);
+
+  /// Menteur : on peut douter de la dernière pose d'un autre joueur.
+  bool get canDoubt => game == Game.menteur && phase == Phase.turn && claim > 0 && me >= 0 && me != lastPlayer && players[me].active;
   bool get mustReact => phase == Phase.reaction && pending?.target == me;
   bool get mustExchange => phase == Phase.exchange && exchanges.any((e) => e[0] == me);
   Iterable<int> get activeSeats sync* {
@@ -279,18 +359,26 @@ class GameView {
     revolution: revolution > 0,
     silence: silence > 0,
     drawn: drawnIds,
+    asked: asked,
+    debt: debtValue,
   );
 
   late final List<List<GameCard>> plays = myTurn ? legalPlays(table, hand) : const [];
 
   bool get canDraw =>
       myTurn &&
+      (game == Game.chaos || config.dealsHand) &&
       !drew &&
       config.drawRule != DrawRule.none &&
       (drawCount > 0 || seen.isNotEmpty) &&
       (config.drawAnytime || plays.isEmpty);
 
-  bool get canPass => myTurn && (pile.isNotEmpty || drew || plays.isEmpty);
+  bool get canPass => switch (game) {
+    Game.chaos => myTurn && (pile.isNotEmpty || drew || plays.isEmpty),
+    Game.quinze || Game.huit => myTurn && drew,
+    Game.president => myTurn && pile.isNotEmpty,
+    _ => false,
+  };
 }
 
 /// Événement destiné aux animations, sons et journaux. [private] n'est lu que par [privateTo].

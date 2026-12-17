@@ -18,6 +18,9 @@ Joueur ── intention ──► RoomHost (arbitre) ── GameEngine ──►
 - Chaque joueur, bot compris, ne reçoit qu'une `GameView` : sa main, et le **nombre** de cartes des autres.
 - L'écran ne décide d'aucune règle ; il affiche la vue et envoie des intentions.
 
+## Les jeux
+`RulesConfig.game` choisit le jeu (`Game` dans `engine/lib/src/config.dart`) : `quinze` (+15), `president`, `huit` (8 américain), `menteur`, `bataille`, `chevaux`, et `chaos` pour les anciens modes (`GameMode`). +15, 8 américain et Chaos passent par `GameEngine` et `rules.dart` ; Président, Menteur, Bataille et Petits chevaux ont leur moteur dans `engine/lib/src/games/`, derrière la même interface d'arbitre. Les règles maison permises par jeu sont dans `houseRules`. À l'écran, `quinzeFaces` (`mobile/lib/ui/cards.dart`) choisit les faces : jeu de 52 cartes, ou numéros du Chaos.
+
 ## Téléphone ou PC
 `Native.pc` décide de l'affichage. Dans le navigateur, `mobile/web/chaos.js` reconnaît un téléphone ou une tablette, même en « version pour ordinateur » ; tout le reste est un PC. Sur PC, `PcShell` (`mobile/lib/ui/shell.dart`) ajoute le menu de côté ; la table (`TableGeo`) s'agrandit avec la fenêtre.
 
@@ -36,7 +39,7 @@ L'arbitre tourne dans un isolat séparé (un Web Worker, `host.js`, dans le navi
 - Un hôte qui rouvre le jeu retrouve sa partie.
 
 ## Dessins et sons
-Cartes, logo, avatars, icônes et effets sont dessinés par le code (`mobile/lib/ui/art.dart`), donc nets à toute taille. Les icônes Android sont exportées par `flutter test tool/icons_test.dart`, les sons par `tools/make_sounds.py`.
+Cartes, logo Tapis Noir, avatars, icônes et effets sont dessinés par le code (`mobile/lib/ui/art.dart` : `paintLogo`, `paintMark`, `paintSpade`), donc nets à toute taille. Les icônes Android, navigateur (`mobile/web/icone*.png`) et Windows (`desktop/build/icon.ico`) sont exportées par `flutter test tool/icons_test.dart`, les sons par `tools/make_sounds.py`.
 
 ## Choix assumés
 - **Pas de serveur dédié** : gratuit et sans entretien. En échange, l'hôte d'un salon en ligne est techniquement en mesure de tricher (voir [Sécurité](SECURITE.md)).

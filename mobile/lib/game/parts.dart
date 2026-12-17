@@ -11,6 +11,7 @@ import '../core/app.dart';
 import '../core/session.dart';
 import '../ui/art.dart';
 import '../ui/cards.dart';
+import '../ui/deck.dart';
 import '../ui/labels.dart';
 import '../ui/widgets.dart';
 
@@ -87,7 +88,9 @@ class SeatView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = view.players[seat], m = session.client.member(p.id), k = scale;
-    final active = (view.phase == Phase.turn && view.current == seat) || (view.phase == Phase.reaction && view.pending?.target == seat);
+    final active = view.game == Game.bataille
+        ? view.phase == Phase.turn && view.waiting.contains(seat)
+        : (view.phase == Phase.turn && view.current == seat) || (view.phase == Phase.reaction && view.pending?.target == seat);
     final team = view.config.teams ? [C.blue, C.red, C.green, C.gold][p.team % 4] : null;
     final off = m != null && !m.isBot && (!m.connected || m.left);
     final passed = view.passed.contains(seat);
@@ -124,7 +127,7 @@ class SeatView extends StatelessWidget {
               top: 3 * k,
               child: AvatarView(m?.avatar ?? 'robot', frame: m?.frame ?? 'plain', size: 50 * k, grey: !p.active || off),
             ),
-            if (p.active)
+            if (p.active && view.game != Game.chevaux)
               Positioned(
                 top: 32 * k,
                 left: 46 * k,
@@ -145,13 +148,13 @@ class SeatView extends StatelessWidget {
             if (p.rank > 0)
               Positioned(
                 top: 14 * k,
-                child: PaintBox(34 * k, (c, r) => paintTitle(c, r, titleIndex(p.rank, view.players.length)), id: 't${p.rank}${view.players.length}'),
+                child: PaintBox(34 * k, (c, r) => paintTitle(c, r, titleOf(view.config, p.rank, view.players.length)), id: 't${p.rank}${view.players.length}'),
               )
             else if (p.lastRank > 0 && view.config.hierarchy)
               Positioned(
                 top: -7 * k,
                 left: 8 * k,
-                child: PaintBox(23 * k, (c, r) => paintTitle(c, r, titleIndex(p.lastRank, view.players.length)), id: 'l${p.lastRank}${view.players.length}'),
+                child: PaintBox(23 * k, (c, r) => paintTitle(c, r, titleOf(view.config, p.lastRank, view.players.length)), id: 'l${p.lastRank}${view.players.length}'),
               ),
             if (off)
               Positioned(
@@ -587,11 +590,11 @@ Future<void> showCard(BuildContext context, GameCard c, RulesConfig cfg) => popu
         CardView(card: c, width: min(190, MediaQuery.sizeOf(context).height * .34), attack: cfg.attackCount),
         const SizedBox(height: 16),
         Text(cardLabel(c), style: display(22, color: c.isPower ? shade(powerColor(c.power!), .3) : C.white)),
-        if (c.isPower)
+        if (c.isPower || c.special != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              powerText(c.power!, cfg),
+              c.special != null ? specialText(c) : powerText(c.power!, cfg),
               textAlign: TextAlign.center,
               style: body(15.5, color: C.grey),
             ),

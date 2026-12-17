@@ -12,6 +12,8 @@ class TableContext {
     this.revolution = false,
     this.silence = false,
     this.drawn,
+    this.asked = -1,
+    this.debt = 0,
   });
 
   final RulesConfig config;
@@ -23,11 +25,19 @@ class TableContext {
   /// Cartes piochées pendant ce tour : la pose doit en contenir au moins une.
   final Set<int>? drawn;
 
+  /// Couleur imposée (−1 = aucune) et valeur du +N en attente (0 = aucun).
+  final int asked, debt;
+
   bool get open => pile.isEmpty;
   int get size => pile.length;
 
   /// Force d'une valeur, inversée pendant une Révolution.
-  int strength(int v) => revolution ? 13 - v : v;
+  int strength(int v) {
+    if (config.game != Game.president) return revolution ? 13 - v : v;
+    // Président : 3 < 4 … < roi < as < 2, renversé par une révolution.
+    final s = v == 2 ? 15 : v;
+    return revolution ? 18 - s : s;
+  }
 }
 
 /// Renvoie `null` si la pose est valide, sinon la clé de l'erreur.
@@ -39,6 +49,16 @@ String? checkPlay(TableContext t, List<GameCard> cards) {
     return 'mustUseDrawn';
   }
   final c = t.config;
+  switch (c.game) {
+    case Game.quinze || Game.huit:
+      return _checkMatch(t, cards);
+    case Game.president:
+      return _checkTrick(t, cards);
+    case Game.menteur || Game.bataille || Game.chevaux:
+      return 'notPlayable';
+    case Game.chaos:
+      break;
+  }
   final first = cards.first;
   if (cards.any((x) => x.isPower)) {
     if (cards.length > 1) return 'powerAlone';
@@ -59,6 +79,62 @@ String? checkPlay(TableContext t, List<GameCard> cards) {
   return 'notPlayable';
 }
 
+/// Effet d'une carte au +15 et au 8 américain.
+class CardEffect {
+  const CardEffect({this.draw = 0, this.skip = false, this.turn = false, this.again = false, this.wild = false});
+  final int draw;
+  final bool skip, turn, again, wild;
+}
+
+CardEffect effectOf(GameCard c) {
+  if (c.pip != null) {
+    return switch (c.value) {
+      2 => const CardEffect(draw: 2),
+      7 => const CardEffect(skip: true),
+      8 => const CardEffect(wild: true),
+      10 => const CardEffect(again: true),
+      14 => const CardEffect(turn: true),
+      _ => const CardEffect(),
+    };
+  }
+  return switch (c.special) {
+    Special.skip => const CardEffect(skip: true),
+    Special.turn => const CardEffect(turn: true),
+    Special.plus => CardEffect(draw: c.value, wild: c.black),
+    Special.wild => const CardEffect(wild: true),
+    null => const CardEffect(),
+  };
+}
+
+/// +15 et 8 américain : même couleur, même symbole, ou carte qui se pose sur tout.
+String? _checkMatch(TableContext t, List<GameCard> cards) {
+  if (cards.length > 1) return 'oneCard';
+  final x = cards.first, e = effectOf(x);
+  if (t.debt > 0) {
+    if (e.draw == 0) return 'debt';
+    if (e.draw != t.debt) return 'noMix';
+    return t.config.house.contains(HouseRule.stack) ? null : 'debt';
+  }
+  if (t.open || e.wild) return null;
+  final top = t.pile.last;
+  if (t.asked >= 0) {
+    if ((x.suit?.index ?? x.pip?.index) == t.asked) return null;
+  } else if (x.suit == top.suit && x.pip == top.pip) {
+    return null;
+  }
+  if (x.special == top.special && x.value == top.value) return null;
+  return 'notPlayable';
+}
+
+/// Président : même nombre de cartes, valeur égale ou plus haute.
+String? _checkTrick(TableContext t, List<GameCard> cards) {
+  if (cards.length > 4) return 'comboTooBig';
+  if (cards.any((x) => x.value != cards.first.value)) return 'comboMixed';
+  if (t.open) return null;
+  if (cards.length != t.size) return 'comboSize';
+  return t.strength(cards.first.value) >= t.strength(t.pile.last.value) ? null : 'comboHigher';
+}
+
 /// Toutes les poses valides depuis [hand], combinaisons comprises.
 List<List<GameCard>> legalPlays(TableContext t, List<GameCard> hand) {
   final out = <List<GameCard>>[];
@@ -69,7 +145,7 @@ List<List<GameCard>> legalPlays(TableContext t, List<GameCard> hand) {
   for (final c in hand) {
     add([c]);
   }
-  if (t.config.maxCombo > 1 && (t.open || t.size > 1)) {
+  if (t.config.game != Game.quinze && t.config.game != Game.huit && t.config.maxCombo > 1 && (t.open || t.size > 1)) {
     final groups = <int, List<GameCard>>{};
     for (final c in hand.where((c) => !c.isPower)) {
       (groups[c.value] ??= []).add(c);

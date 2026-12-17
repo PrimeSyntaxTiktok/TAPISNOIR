@@ -54,7 +54,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = v.players[seat], m = s.client.member(p.id), me = seat == v.me, n = v.players.length;
-    final i = titleIndex(place, n);
+    final i = titleOf(v.config, place, n);
     return Pop(
       delay: delay,
       child: Padding(
@@ -90,7 +90,7 @@ class _Row extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: body(15.5, w: FontWeight.w800),
                     ),
-                    if (title) Text(titleNames(app.settings.lang)[i], style: body(12.5, color: titleColors[i])),
+                    if (title) Text(placeName(v.config, place, n), style: body(12.5, color: titleColors[i])),
                   ],
                 ),
               ),

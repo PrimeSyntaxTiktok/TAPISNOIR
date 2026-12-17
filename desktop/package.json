@@ -1,8 +1,8 @@
 {
   "name": "cardchaos",
-  "productName": "CARD CHAOS",
-  "version": "1.2.0",
-  "description": "CARD CHAOS : une carte peut tout changer.",
+  "productName": "Tapis Noir",
+  "version": "2.0.0",
+  "description": "Tapis Noir : les grands jeux de cartes, entre amis.",
   "author": "PrimeSyntaxTiktok",
   "license": "UNLICENSED",
   "private": true,
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "com.primesyntax.cardchaos",
-    "productName": "CARD CHAOS",
+    "productName": "Tapis Noir",
     "copyright": "PrimeSyntaxTiktok",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["main.js", "preload.js", "package.json", "build/icon.ico", "web/**/*"],
@@ -38,7 +38,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "CARD CHAOS",
+      "shortcutName": "Tapis Noir",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "language": "1036"

@@ -1,20 +1,30 @@
-<p align="center"><img src="assets/logo.png" width="420" alt="CARD CHAOS"></p>
-<p align="center"><b>Une carte peut tout changer.</b><br>Jeu de cartes stratégique de 2 à 8 joueurs, sur Android, Windows et dans le navigateur.</p>
+<p align="center"><img src="assets/logo.png" width="420" alt="Tapis Noir"></p>
+<p align="center"><b>Les grands jeux de cartes, entre amis.</b><br>+15, Président, 8 américain, Menteur, Bataille et Petits chevaux, sur Android, Windows et dans le navigateur.</p>
 <p align="center"><a href="https://primesyntaxtiktok.github.io/CARDCHAOS/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
 
 <p align="center">
   <img src="documentation/images/accueil.png" width="200" alt="Accueil">
-  <img src="documentation/images/modes.png" width="200" alt="Modes">
-  <img src="documentation/images/partie.png" width="200" alt="Partie">
-  <img src="documentation/images/resultats.png" width="200" alt="Résultats">
+  <img src="documentation/images/modes.png" width="200" alt="Jeux">
+  <img src="documentation/images/partie.png" width="200" alt="+15">
+  <img src="documentation/images/resultats.png" width="200" alt="Président">
 </p>
-<p align="center"><img src="documentation/images/pc.png" width="820" alt="Sur PC"></p>
+<p align="center"><img src="documentation/images/pc.png" width="820" alt="Petits chevaux sur PC"></p>
 
-## Le jeu
-- 80 cartes : 48 numéros en quatre couleurs et 32 pouvoirs.
-- Classique, Président, Couleurs, Chaos extrême, Turbo, Duel, Survie, Équipes, Personnalisé, et la Coupe du Chaos.
+## Les jeux
+| Jeu | Joueurs | En bref |
+|---|---|---|
+| **+15** | 2 à 8 | Les règles de la maison : +2, +4, +6, +8 et +15. Un + se renvoie seulement avec le même +. Finir sur une carte noire, c'est perdu d'office. |
+| **Président** | 3 à 8 | Valeurs toujours plus hautes, du 3 au 2. Révolution sur un carré, échanges de cartes entre Président et Clochard. |
+| **8 américain** | 2 à 8 | Même couleur ou même valeur ; le 8 change la couleur, le 2 fait piocher. |
+| **Menteur** | 3 à 8 | Cartes posées face cachée, annonce d'une valeur, et un seul cri : MENTEUR ! |
+| **Bataille** | 2 à 4 | La plus forte carte gagne le pli ; égalité, c'est la bataille. |
+| **Petits chevaux** | 2 à 4 | Le plateau, le dé, les écuries et l'escalier vers le centre. |
+
+Chaque jeu a ses règles maison à cocher. Les anciens modes restent dans **Chaos**, avec la Coupe du Chaos.
+
+## Et aussi
 - En ligne (code, QR code, lien, parties rapides, classées), sur le même Wi-Fi (Android), ou hors ligne contre des bots de quatre niveaux.
-- Niveaux, défis, succès, classements et 52 éléments de style. Aucun achat, aucune publicité.
+- Amis, niveaux, défis, succès, classements et éléments de style. Aucun achat, aucune publicité.
 - Français et anglais.
 
 ## Documentation

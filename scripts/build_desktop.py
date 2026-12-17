@@ -22,7 +22,7 @@ def main():
     for name in ("package.json", "package-lock.json"):
         f = DESK / name
         s = f.read_text(encoding="utf-8")
-        new = re.sub(r'("name": "cardchaos",\s+(?:"productName": "CARD CHAOS",\s+)?"version": ")[^"]+', rf"\g<1>{version}", s)
+        new = re.sub(r'("name": "cardchaos",\s+(?:"productName": "[^"]+",\s+)?"version": ")[^"]+', rf"\g<1>{version}", s)
         f.write_text(new, encoding="utf-8", newline="\n")
 
     web = DESK / "web"

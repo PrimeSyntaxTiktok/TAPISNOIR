@@ -3,7 +3,56 @@ library;
 
 import 'cards.dart';
 
-enum GameMode { classic, president, colors, extreme, turbo, duel, survival, teams, tournament, custom }
+enum GameMode {
+  classic, president, colors, extreme, turbo, duel, survival, teams, tournament, custom, //
+  quinze(Game.quinze), pres(Game.president), huit(Game.huit), menteur(Game.menteur), bataille(Game.bataille), chevaux(Game.chevaux);
+
+  const GameMode([this.game = Game.chaos]);
+  final Game game;
+}
+
+/// Les jeux de la boîte. [chaos] regroupe tous les modes du jeu maison.
+enum Game { quinze, president, huit, menteur, bataille, chevaux, chaos }
+
+/// Règles de la maison, activables une par une.
+enum HouseRule {
+  /// On répond à un +N par le même +N, jamais par un autre.
+  stack,
+
+  /// Finir sur une carte noire : dernier d'office.
+  blackLoses,
+
+  /// Piocher jusqu'à pouvoir jouer.
+  keepDrawing,
+
+  /// Un carré renverse l'ordre des valeurs.
+  revolution,
+
+  /// Le 2 ferme le pli.
+  twoCloses,
+
+  /// Finir sur un 2 : dernier d'office.
+  twoLoses,
+
+  /// Même valeur posée : le joueur suivant saute son tour.
+  equalSkips,
+
+  /// Deux cartes cachées pendant une bataille au lieu d'une.
+  deepWar,
+
+  /// Atteindre le centre demande le compte exact.
+  exactHome,
+}
+
+const Map<Game, Set<HouseRule>> houseRules = {
+  Game.quinze: {HouseRule.stack, HouseRule.blackLoses, HouseRule.keepDrawing},
+  Game.president: {HouseRule.revolution, HouseRule.twoCloses, HouseRule.twoLoses, HouseRule.equalSkips},
+  Game.huit: {HouseRule.stack, HouseRule.keepDrawing},
+  Game.menteur: {},
+  Game.bataille: {HouseRule.deepWar},
+  Game.chevaux: {HouseRule.exactHome},
+  Game.chaos: {},
+};
 
 enum DrawRule { none, one, untilPlayable }
 
@@ -47,6 +96,7 @@ class RulesConfig {
     this.allowBots = true,
     this.botLevel = BotLevel.normal,
     this.spectators = true,
+    this.house = const {},
   });
 
   static const Map<Power, int> fourEach = {
@@ -82,8 +132,32 @@ class RulesConfig {
   final bool allowBots;
   final BotLevel botLevel;
   final bool spectators;
+  final Set<HouseRule> house;
 
-  int get deckSize =>
+  Game get game => mode.game;
+  int get minSeats => switch (game) {
+    Game.president || Game.menteur => 3,
+    _ => teams
+        ? 4
+        : survival
+        ? 3
+        : 2,
+  };
+  int get maxSeats => game == Game.bataille || game == Game.chevaux ? 4 : 8;
+
+  /// Nombre de jeux de 52 cartes mélangés.
+  int get decks => game == Game.huit && seats > 4 ? 2 : 1;
+
+  /// Cartes en main réglables ; sinon tout le paquet est distribué.
+  bool get dealsHand => game == Game.quinze || game == Game.huit || game == Game.chaos;
+
+  int get deckSize => switch (game) {
+    Game.quinze => 113,
+    Game.chevaux => 0,
+    Game.chaos => _chaosDeck,
+    _ => 52 * decks,
+  };
+  int get _chaosDeck =>
       copies * suits.length * values.length + powers.values.fold(0, (a, b) => a + b);
 
   static RulesConfig preset(GameMode m, {int? seats, int? rounds, BotLevel? botLevel}) {
@@ -133,18 +207,80 @@ class RulesConfig {
       GameMode.teams => const RulesConfig(mode: GameMode.teams, teams: true, seats: 4),
       GameMode.tournament => const RulesConfig(mode: GameMode.tournament, rounds: 5),
       GameMode.custom => const RulesConfig(mode: GameMode.custom),
+      GameMode.quinze => const RulesConfig(
+        mode: GameMode.quinze,
+        drawAnytime: true,
+        rounds: 1,
+        maxRoundSeconds: 1800,
+        house: {HouseRule.stack, HouseRule.blackLoses},
+      ),
+      GameMode.pres => const RulesConfig(
+        mode: GameMode.pres,
+        drawRule: DrawRule.none,
+        passLocksOut: true,
+        hierarchy: true,
+        lastCardRule: false,
+        turnSeconds: 30,
+        house: {HouseRule.revolution, HouseRule.twoCloses, HouseRule.twoLoses, HouseRule.equalSkips},
+      ),
+      GameMode.huit => const RulesConfig(
+        mode: GameMode.huit,
+        drawAnytime: true,
+        rounds: 1,
+        maxRoundSeconds: 1800,
+        house: {HouseRule.stack},
+      ),
+      GameMode.menteur => const RulesConfig(
+        mode: GameMode.menteur,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 30,
+        rounds: 1,
+        maxRoundSeconds: 1800,
+      ),
+      GameMode.bataille => const RulesConfig(
+        mode: GameMode.bataille,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 10,
+        rounds: 1,
+        maxRoundSeconds: 600,
+      ),
+      GameMode.chevaux => const RulesConfig(
+        mode: GameMode.chevaux,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        handSize: 4,
+        turnSeconds: 15,
+        rounds: 1,
+        maxRoundSeconds: 3600,
+      ),
     };
     return base.copyWith(rounds: rounds, botLevel: botLevel).withSeats(seats ?? base.seats);
   }
 
   /// Change le nombre de places en réduisant la main si le paquet ne suffit plus.
-  RulesConfig withSeats(int n) =>
-      copyWith(seats: n, handSize: handSize.clamp(3, (deckSize - n) ~/ n < 3 ? 3 : (deckSize - n) ~/ n));
+  RulesConfig withSeats(int n) => game != Game.chaos
+      ? copyWith(seats: n.clamp(minSeats, maxSeats))
+      : copyWith(seats: n, handSize: handSize.clamp(3, (deckSize - n) ~/ n < 3 ? 3 : (deckSize - n) ~/ n));
 
   /// Liste des incohérences (clés traduites côté interface). Vide = configuration valide.
   List<String> validate() {
     final e = <String>[];
     if (seats < 2 || seats > 8) e.add('seats');
+    if (game != Game.chaos) {
+      if (seats < minSeats || seats > maxSeats) e.add('seats');
+      if (turnSeconds < 5 || turnSeconds > 120) e.add('turnSeconds');
+      if (rounds < 1 || rounds > 15) e.add('rounds');
+      if (maxRoundSeconds < 120 || maxRoundSeconds > 3600) e.add('maxRoundSeconds');
+      if (game == Game.chevaux ? handSize < 1 || handSize > 4 : handSize < 3 || handSize > 10) e.add('handSize');
+      if (lastCardPenalty < 1 || lastCardPenalty > 5) e.add('lastCardPenalty');
+      if (lastCardWindowMs < 1000 || lastCardWindowMs > 10000) e.add('lastCardWindow');
+      if (teams || survival) e.add('flags');
+      if (!houseRules[game]!.containsAll(house)) e.add('house');
+      return e;
+    }
     if (mode == GameMode.duel && seats != 2) e.add('duelSeats');
     if (teams && (seats < 4 || seats.isOdd)) e.add('teamSeats');
     if (survival && seats < 3) e.add('survivalSeats');
@@ -207,6 +343,7 @@ class RulesConfig {
     bool? allowBots,
     BotLevel? botLevel,
     bool? spectators,
+    Set<HouseRule>? house,
   }) => RulesConfig(
     mode: mode ?? this.mode,
     seats: seats ?? this.seats,
@@ -242,6 +379,7 @@ class RulesConfig {
     allowBots: allowBots ?? this.allowBots,
     botLevel: botLevel ?? this.botLevel,
     spectators: spectators ?? this.spectators,
+    house: house ?? this.house,
   );
 
   Map<String, dynamic> toJson() => {
@@ -269,6 +407,7 @@ class RulesConfig {
     'evp': eventPercent,
     'max': maxRoundSeconds,
     'bot': botLevel.name,
+    if (house.isNotEmpty) 'house': house.map((h) => h.name).join(','),
   };
 
   factory RulesConfig.fromJson(Map<dynamic, dynamic> j) {
@@ -314,6 +453,9 @@ class RulesConfig {
       eventPercent: j['evp'] as int,
       maxRoundSeconds: j['max'] as int,
       botLevel: BotLevel.values.byName(j['bot'] as String),
+      house: {
+        for (final n in (j['house'] as String? ?? '').split(',').where((s) => s.isNotEmpty)) HouseRule.values.byName(n),
+      },
     );
   }
 }

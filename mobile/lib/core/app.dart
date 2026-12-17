@@ -17,8 +17,8 @@ import 'native.dart';
 
 /// Identité centralisée : changer le nom ou le slogan se fait ici.
 abstract final class Brand {
-  static const name = 'CARD CHAOS';
-  static String get slogan => tr('Une carte peut tout changer.', 'One card can change everything.');
+  static const name = 'Tapis Noir';
+  static String get slogan => tr('Les grands jeux de cartes, entre amis.', 'The great card games, with friends.');
   static const repo = 'PrimeSyntaxTiktok/CARDCHAOS';
   static const scheme = 'cardchaos';
 }

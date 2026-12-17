@@ -200,11 +200,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
             : host
             ? Btn(
                 tr('LANCER', 'START'),
-                seated.length >= 2 || c.config.allowBots ? () => c.send({'t': 'start'}) : null,
+                seated.length >= c.config.minSeats || c.config.allowBots ? () => c.send({'t': 'start'}) : null,
                 size: 24,
                 height: 62,
                 color: C.red,
-                sub: left > 0 && c.config.allowBots && (seated.length < 2 || c.config.teams)
+                sub: left > 0 && c.config.allowBots && (seated.length < c.config.minSeats || c.config.teams)
                     ? tr('$left bot${left > 1 ? 's' : ''} en renfort', '$left bot${left > 1 ? 's' : ''} will join')
                     : '$ready/${seated.length} ${tr('prêts', 'ready')}',
               )

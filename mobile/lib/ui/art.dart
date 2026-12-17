@@ -337,8 +337,8 @@ void paintDivision(Canvas c, Rect r, int i) => inBox(c, r, () {
 });
 
 List<String> divisionNames(String lang) => lang == 'en'
-    ? const ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grandmaster', 'CHAOS Legend']
-    : const ['Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Maître', 'Grand Maître', 'Légende CHAOS'];
+    ? const ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grandmaster', 'Legend']
+    : const ['Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Maître', 'Grand Maître', 'Légende'];
 
 // ------------------------------------------------------------------ Avatars
 
@@ -618,27 +618,76 @@ void paintEmote(Canvas c, Rect r, String id) => inBox(c, r, () {
 
 // ------------------------------------------------------------------ Logo
 
-/// Marque simplifiée : une carte traversée par le tourbillon.
+/// Or poli des titres et de la marque.
+const List<Color> goldLeaf = [Color(0xFFFFF4C9), Color(0xFFF2C552), Color(0xFFB27A1E), Color(0xFFF7DB86)];
+
+/// Pique de la marque Tapis Noir, dans une boîte 100 × 100 ; [shine] fait glisser un reflet (0 à 1).
+void paintSpade(Canvas c, Rect r, {double shine = -1}) {
+  final p = Path()
+    ..moveTo(50, 3)
+    ..cubicTo(60, 28, 95, 42, 95, 67)
+    ..cubicTo(95, 86, 68, 92, 56, 73)
+    ..cubicTo(57, 85, 61, 93, 70, 97)
+    ..lineTo(30, 97)
+    ..cubicTo(39, 93, 43, 85, 44, 73)
+    ..cubicTo(32, 92, 5, 86, 5, 67)
+    ..cubicTo(5, 42, 40, 28, 50, 3)
+    ..close();
+  c
+    ..save()
+    ..translate(r.left, r.top)
+    ..scale(r.width / 100, r.height / 100)
+    ..drawPath(p.shift(const Offset(0, 3)), fill(Colors.black.withValues(alpha: .55)))
+    ..drawPath(p, grad(unit, goldLeaf, a: Alignment.topLeft, b: Alignment.bottomRight))
+    ..drawPath(p, line(const Color(0xFF6E4608), 2.2));
+  // Facette claire sur l'épaule gauche.
+  c.drawPath(
+    Path()
+      ..moveTo(48, 12)
+      ..cubicTo(40, 32, 14, 44, 13, 64)
+      ..cubicTo(22, 50, 40, 38, 48, 12),
+    fill(Colors.white.withValues(alpha: .45)),
+  );
+  if (shine >= 0) {
+    final x = -40 + shine * 180;
+    c
+      ..save()
+      ..clipPath(p)
+      ..drawPath(Path()..addPolygon([Offset(x, 0), Offset(x + 22, 0), Offset(x - 8, 100), Offset(x - 30, 100)], true), fill(Colors.white.withValues(alpha: .5)))
+      ..restore();
+  }
+  c.restore();
+}
+
+/// Marque : une carte de laque noire filetée d'or, un pique d'or et les quatre couleurs du +15.
 void paintMark(Canvas c, Rect r, {double turn = 0}) => inBox(c, r, () {
   c
     ..save()
     ..translate(50, 50)
-    ..rotate(-.16)
+    ..rotate(-.12)
     ..translate(-50, -50);
-  final card = RRect.fromRectXY(const Rect.fromLTWH(19, 5, 62, 90), 13, 13);
+  final card = RRect.fromRectXY(const Rect.fromLTWH(18, 4, 64, 92), 11, 11);
   c
-    ..drawRRect(card.shift(const Offset(3, 4)), fill(Colors.black.withValues(alpha: .45)))
-    ..drawRRect(card, grad(unit, [const Color(0xFF2A3668), const Color(0xFF0B1022)]))
+    ..drawRRect(card.shift(const Offset(3, 5)), fill(Colors.black.withValues(alpha: .5)))
+    ..drawRRect(card, grad(unit, const [Color(0xFF2C2C34), Color(0xFF0B0B0F), Color(0xFF040405)], a: Alignment.topLeft, b: Alignment.bottomRight))
     ..drawRRect(
-      card.deflate(2),
+      card.deflate(1.6),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.red, C.violet, C.blue]).createShader(unit),
+        ..strokeWidth = 3.2
+        ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: goldLeaf).createShader(unit),
     )
-    ..restore();
-  paintVortex(c, const Rect.fromLTWH(13, 13, 74, 74), turn: turn);
-  c.drawCircle(const Offset(50, 50), 7, fill(Colors.white));
+    ..drawRRect(card.deflate(6.5), line(const Color(0xFFE0B65A).withValues(alpha: .55), .9));
+  const gems = [Offset(28, 14), Offset(72, 14), Offset(28, 86), Offset(72, 86)];
+  for (var i = 0; i < 4; i++) {
+    final k = [const Color(0xFFD3203C), const Color(0xFF1F5FD6), const Color(0xFF12965A), const Color(0xFFF2A516)][i];
+    c
+      ..drawCircle(gems[i], 3.6, fill(shade(k, -.45)))
+      ..drawCircle(gems[i], 3, fill(k))
+      ..drawCircle(gems[i] - const Offset(.9, .9), 1, fill(Colors.white.withValues(alpha: .8)));
+  }
+  paintSpade(c, const Rect.fromLTWH(25, 24, 50, 52), shine: turn == 0 ? -1 : (turn / (2 * pi)) % 1);
+  c.restore();
 });
 
 /// Logo complet, largeur imposée. Rapport hauteur / largeur : 0,52.
@@ -647,40 +696,65 @@ void paintLogo(Canvas c, Size s, {double turn = 0}) {
   c
     ..save()
     ..scale(k);
-  TextPainter tp(String t, double size, Paint p) => TextPainter(
+  TextPainter tp(String t, double size, Paint p, {double spacing = 2, String font = 'Lilita', FontWeight w = FontWeight.w400}) => TextPainter(
     text: TextSpan(
       text: t,
-      style: TextStyle(fontFamily: 'Lilita', fontSize: size, height: 1, letterSpacing: 2, foreground: p),
+      style: TextStyle(fontFamily: font, fontSize: size, height: 1, letterSpacing: spacing, fontWeight: w, foreground: p),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  void word(String t, double size, Offset at, List<Color> colors) {
-    final w = tp(t, size, Paint());
-    final rect = at & w.size;
-    final out = line(const Color(0xFF0A0E1E), 16);
-    tp(t, size, out).paint(c, at + const Offset(0, 6));
-    tp(t, size, out).paint(c, at);
-    tp(t, size, line(Colors.white.withValues(alpha: .9), 5)).paint(c, at);
-    tp(t, size, grad(rect, colors, a: Alignment.topCenter, b: Alignment.bottomCenter)).paint(c, at);
+  // TAPIS : petites capitales d'or espacées, entre deux filets.
+  const small = 40.0, gap = 15.0;
+  final top = tp('TAPIS', small, Paint(), spacing: gap, font: 'Outfit', w: FontWeight.w800);
+  final tw = top.width - gap, tx = 200 - tw / 2;
+  final tr = Rect.fromLTWH(tx, 6, tw, top.height);
+  tp('TAPIS', small, line(const Color(0xFF07070A), 9), spacing: gap, font: 'Outfit', w: FontWeight.w800).paint(c, Offset(tx, 8));
+  tp(
+    'TAPIS',
+    small,
+    grad(tr, goldLeaf, a: Alignment.topCenter, b: Alignment.bottomCenter),
+    spacing: gap,
+    font: 'Outfit',
+    w: FontWeight.w800,
+  ).paint(c, Offset(tx, 6));
+  final rule = grad(const Rect.fromLTWH(0, 0, 400, 60), const [Color(0x00F2C552), Color(0xFFF2C552)]);
+  final y = 6 + top.height * .55;
+  c
+    ..drawRect(Rect.fromLTRB(tx - 100, y - 1.4, tx - 30, y + 1.4), rule)
+    ..drawRect(
+      Rect.fromLTRB(tx + tw + 30, y - 1.4, tx + tw + 100, y + 1.4),
+      grad(const Rect.fromLTWH(0, 0, 400, 60), const [Color(0xFFF2C552), Color(0x00F2C552)], a: Alignment.centerLeft, b: Alignment.centerRight),
+    )
+    ..drawCircle(Offset(tx - 20, y), 3, fill(const Color(0xFFF2C552)))
+    ..drawCircle(Offset(tx + tw + 20, y), 3, fill(const Color(0xFFF2C552)));
+  // NOIR : le O devient un pique d'or.
+  const big = 128.0, spade = 100.0, sp = 8.0;
+  final n = tp('N', big, Paint()), ir = tp('IR', big, Paint(), spacing: 4);
+  final total = n.width + sp + spade + sp + ir.width - 4, x = 200 - total / 2, ty = 58.0;
+  void word(String t, Offset at, {double spacing = 2}) {
+    final w = tp(t, big, Paint(), spacing: spacing), rect = at & w.size;
+    final out = line(const Color(0xFF07070A), 16);
+    tp(t, big, out, spacing: spacing).paint(c, at + const Offset(0, 6));
+    tp(t, big, out, spacing: spacing).paint(c, at);
+    tp(t, big, line(const Color(0xFFF2C552), 5), spacing: spacing).paint(c, at);
+    tp(
+      t,
+      big,
+      grad(rect, const [Colors.white, Color(0xFFE6E8EE), Color(0xFF9CA2B4)], a: Alignment.topCenter, b: Alignment.bottomCenter),
+      spacing: spacing,
+    ).paint(c, at);
   }
 
-  c
-    ..translate(200, 104)
-    ..rotate(-.05)
-    ..translate(-200, -104);
-  final a = tp('CARD', 76, Paint()).width;
-  word('CARD', 76, Offset(176 - a / 2, 8), const [Colors.white, Color(0xFFB9C8F5)]);
-  const size = 118.0;
-  final w1 = tp('CHA', size, Paint()).width, w2 = tp('S', size, Paint()).width, total = w1 + w2 + 88;
-  final x = (400 - total) / 2;
-  word('CHA', size, Offset(x, 78), const [Color(0xFFFF7A95), C.red, C.violet]);
-  word('S', size, Offset(x + w1 + 90, 78), const [Color(0xFF8FC0FF), C.blue, C.violet]);
-  final o = Rect.fromCenter(center: Offset(x + w1 + 42, 139), width: 98, height: 98);
-  c.drawCircle(o.center, 50, fill(const Color(0xFF0A0E1E)));
-  paintVortex(c, o.deflate(3), turn: turn);
-  c
-    ..drawCircle(o.center, 7, fill(Colors.white))
-    ..restore();
+  word('N', Offset(x, ty));
+  word('IR', Offset(x + n.width + sp + spade + sp, ty), spacing: 4);
+  final cap = Rect.fromLTWH(x + n.width + sp, ty + big * .1, spade, big * .76);
+  c.drawOval(Rect.fromCenter(center: cap.bottomCenter + const Offset(0, 2), width: spade * .8, height: 12), fill(Colors.black.withValues(alpha: .35)));
+  paintSpade(
+    c,
+    Rect.fromCenter(center: cap.center, width: spade * .92, height: cap.height),
+    shine: turn == 0 ? -1 : (turn / (2 * pi)) % 1,
+  );
+  c.restore();
 }
 
 class LogoView extends StatelessWidget {

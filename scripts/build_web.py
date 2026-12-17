@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Compile la version navigateur de CARD CHAOS.
+"""Compile la version navigateur de Tapis Noir.
 
 Usage : python scripts/build_web.py [--local]
   sans option : docs/ (servi par GitHub Pages) ;

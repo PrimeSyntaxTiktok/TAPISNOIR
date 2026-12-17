@@ -1,4 +1,4 @@
-// Application Windows de CARD CHAOS : une fenêtre autour de la version navigateur (dossier web/).
+// Application Windows de Tapis Noir : une fenêtre autour de la version navigateur (dossier web/).
 const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, session } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -11,7 +11,8 @@ const WEB = path.join(__dirname, 'web');
 const HOME = 'app://cardchaos/';
 const AUTH_PAGE = 'https://primesyntaxtiktok.github.io/CARDCHAOS/auth.html';
 // Essais : un dossier de données à part laisse tranquille le jeu installé.
-if (process.env.CARDCHAOS_DATA) app.setPath('userData', path.resolve(process.env.CARDCHAOS_DATA));
+// Le dossier de données garde l'ancien nom : profils et réglages suivent après le changement de nom.
+app.setPath('userData', process.env.CARDCHAOS_DATA ? path.resolve(process.env.CARDCHAOS_DATA) : path.join(app.getPath('appData'), 'CARD CHAOS'));
 app.setAppUserModelId('com.primesyntax.cardchaos');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
@@ -59,7 +60,7 @@ function endFlow(error) {
 }
 function page(ok, en) {
   const t = ok ? (en ? 'Connected' : 'Connecté') : (en ? 'Sign-in failed' : 'La connexion a échoué');
-  return `<!doctype html><meta charset="utf-8"><title>CARD CHAOS</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#080b14;color:#fff;font:700 28px Segoe UI,system-ui,sans-serif">${t}<script>${ok ? 'setTimeout(function(){window.close()},900)' : ''}</script></body>`;
+  return `<!doctype html><meta charset="utf-8"><title>Tapis Noir</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#080b14;color:#fff;font:700 28px Segoe UI,system-ui,sans-serif">${t}<script>${ok ? 'setTimeout(function(){window.close()},900)' : ''}</script></body>`;
 }
 function google(lang) {
   endFlow('cancelled');
@@ -100,7 +101,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: b.width || 1440, height: b.height || 860, x: b.x, y: b.y, minWidth: 900, minHeight: 560,
     backgroundColor: '#080b14',
-    title: 'CARD CHAOS',
+    title: 'Tapis Noir',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     show: false,
     // La partie continue quand la fenêtre est cachée : les autres joueurs en dépendent.

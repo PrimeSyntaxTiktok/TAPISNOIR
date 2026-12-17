@@ -1,4 +1,4 @@
-/* Connexion Google de CARD CHAOS : la page s'ouvre dans le navigateur, puis rend le jeton Google au jeu
+/* Connexion Google de Tapis Noir : la page s'ouvre dans le navigateur, puis rend le jeton Google au jeu
    par un lien cardchaos://auth (Android) ou au petit serveur local de l'application Windows. */
 (function () {
   'use strict';

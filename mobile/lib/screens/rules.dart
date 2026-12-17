@@ -18,7 +18,207 @@ class RulesScreen extends StatefulWidget {
 }
 
 class _RulesScreenState extends State<RulesScreen> {
-  late GameMode _mode = widget.config?.mode ?? GameMode.classic;
+  Widget _tabs() {
+    Widget chip(GameMode m, String t, bool on, Color k) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Panel(
+        cut: 10,
+        pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        color: on ? shade(k, -.25) : C.panel,
+        onTap: () => setState(() => _mode = m),
+        child: Text(t, style: body(15)),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 46,
+          child: ListView(scrollDirection: Axis.horizontal, children: [for (final g in Game.values) chip(_mode.game == g ? _mode : modesOf(g).first, gameName(g), _mode.game == g, gameColor(g))]),
+        ),
+        if (_mode.game == Game.chaos) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final m in modesOf(Game.chaos))
+                  if (m != GameMode.custom || widget.config?.mode == m) chip(m, modeName(m), m == _mode, modeColor(m)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Règles des vrais jeux, avec les règles maison choisies.
+  Widget _real(RulesConfig c, Widget Function(String, List<GameCard>, [List<GameCard>]) line) {
+    final h = c.house, k = gameColor(c.game);
+    GameCard q(Suit s, int v) => GameCard.number(0, s, v);
+    GameCard plus(int v, [Suit? s]) => GameCard.special(0, Special.plus, suit: s, value: v);
+    GameCard f(Pip p, int v) => GameCard.french(0, p, v);
+    Widget points(List<String> l) => Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final t in l)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7, right: 10),
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(color: k, shape: BoxShape.circle),
+                    ),
+                  ),
+                  Expanded(child: Text(t, style: body(15))),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    final facts = switch (c.game) {
+      Game.chevaux => [('${c.seats}', tr('joueurs', 'players')), ('${c.handSize}', tr('chevaux', 'horses')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      Game.bataille || Game.president || Game.menteur => [('${c.seats}', tr('joueurs', 'players')), ('${c.deckSize}', tr('cartes', 'cards')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      _ => [('${c.handSize}', tr('cartes', 'cards')), ('${c.deckSize}', tr('au paquet', 'in deck')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+    };
+    final List<Widget> body2 = switch (c.game) {
+      Game.quinze => [
+        Section(tr('POSER', 'PLAYING')),
+        line(tr('Même couleur', 'Same color'), [q(Suit.red, 7)], [q(Suit.red, 2)]),
+        line(tr('Même chiffre', 'Same number'), [q(Suit.red, 7)], [q(Suit.blue, 7)]),
+        line(tr('+2 : le suivant pioche 2', '+2: next player draws 2'), [plus(2, Suit.green)]),
+        line(tr('+4, +6, +8, +15 : se posent sur tout, tu choisis la couleur', '+4, +6, +8, +15: play on anything, you pick the color'), [plus(4), plus(6), plus(8), plus(15)]),
+        line(tr('Passe ton tour, sens inverse, joker', 'Skip, reverse, wild'), [
+          GameCard.special(0, Special.skip, suit: Suit.blue),
+          GameCard.special(0, Special.turn, suit: Suit.yellow),
+          GameCard.special(0, Special.wild),
+        ]),
+        Section(tr('RÈGLES MAISON', 'HOUSE RULES')),
+        points([
+          if (h.contains(HouseRule.stack))
+            tr('Un + se renvoie seulement avec le même + : +2 sur +2, +4 sur +4. Jamais de +2 sur +4 ni de +4 sur +2.', 'A + only answers the same +: +2 on +2, +4 on +4. Never +2 on +4 or +4 on +2.'),
+          if (!h.contains(HouseRule.stack)) tr('Un + ne se renvoie pas : on pioche.', 'A + cannot be passed on: you draw.'),
+          if (h.contains(HouseRule.blackLoses))
+            tr(
+              'Finir sur une carte noire (+4, +6, +8, +15, joker) : perdu d’office. La partie continue pour les autres.',
+              'Ending on a black card (+4, +6, +8, +15, wild): automatic loss. The game goes on for the others.',
+            ),
+          h.contains(HouseRule.keepDrawing)
+              ? tr('Rien à jouer : pioche jusqu’à pouvoir jouer.', 'Nothing to play: draw until you can.')
+              : tr('Rien à jouer : pioche 1 carte, joue-la ou passe.', 'Nothing to play: draw 1 card, play it or pass.'),
+          if (c.lastCardRule)
+            tr(
+              'Avant de poser ton avant-dernière carte, annonce UNE ! Sinon +${c.lastCardPenalty} si on te dénonce.',
+              'Before playing your second-to-last card, call UNE! Or +${c.lastCardPenalty} if reported.',
+            ),
+        ]),
+      ],
+      Game.huit => [
+        Section(tr('POSER', 'PLAYING')),
+        line(tr('Même couleur', 'Same suit'), [f(Pip.heart, 9)], [f(Pip.heart, 4)]),
+        line(tr('Même valeur', 'Same rank'), [f(Pip.heart, 9)], [f(Pip.spade, 9)]),
+        line(tr('Le 8 se pose sur tout : tu choisis la couleur', 'The 8 goes on anything: you pick the suit'), [f(Pip.club, 8)]),
+        line(tr('2 : le suivant pioche 2', '2: next player draws 2'), [f(Pip.diamond, 2)]),
+        line(tr('7 : le suivant passe son tour', '7: next player is skipped'), [f(Pip.spade, 7)]),
+        line(tr('10 : tu rejoues', '10: play again'), [f(Pip.heart, 10)]),
+        line(tr('As : sens inverse', 'Ace: reverse'), [f(Pip.club, 14)]),
+        points([
+          if (h.contains(HouseRule.stack)) tr('Un 2 se renvoie avec un autre 2.', 'A 2 can be answered with another 2.'),
+          h.contains(HouseRule.keepDrawing)
+              ? tr('Rien à jouer : pioche jusqu’à pouvoir jouer.', 'Nothing to play: draw until you can.')
+              : tr('Rien à jouer : pioche 1 carte, joue-la ou passe.', 'Nothing to play: draw 1 card, play it or pass.'),
+          if (c.lastCardRule) tr('Avant ta dernière carte, annonce CARTE !', 'Before your last card, call CARTE!'),
+        ]),
+      ],
+      Game.president => [
+        Section(tr('POSER', 'PLAYING')),
+        line(tr('Une carte plus forte', 'A higher card'), [f(Pip.heart, 6)], [f(Pip.spade, 9)]),
+        line(tr('Paire sur paire, brelan sur brelan', 'Pair on pair, triple on triple'), [f(Pip.heart, 5), f(Pip.club, 5)], [f(Pip.spade, 12), f(Pip.diamond, 12)]),
+        line(tr('Du 3 au 2 : le 2 est la plus forte', 'From 3 to 2: the 2 is the highest'), [f(Pip.club, 3)], [f(Pip.heart, 2)]),
+        points([
+          tr('Tout le monde passe : le dernier à avoir posé ouvre une nouvelle pile.', 'Everyone passes: the last to play opens a new pile.'),
+          if (h.contains(HouseRule.twoCloses)) tr('Un 2 ferme la pile.', 'A 2 closes the pile.'),
+          if (h.contains(HouseRule.equalSkips)) tr('Même valeur que la pile : le suivant saute son tour.', 'Same rank as the pile: the next player is skipped.'),
+          if (h.contains(HouseRule.revolution)) tr('Un carré déclenche la révolution : l’ordre s’inverse.', 'Four of a kind starts a revolution: the order flips.'),
+          if (h.contains(HouseRule.twoLoses)) tr('Finir sur un 2 : perdu d’office.', 'Ending on a 2: automatic loss.'),
+          tr(
+            'Manche suivante : le Clochard donne ses 2 meilleures cartes au Président, qui lui rend 2 cartes. Le Vice-clochard et le Vice-président échangent 1 carte.',
+            'Next round: the Beggar gives their 2 best cards to the President, who gives back 2. The Vice-beggar and Vice-president swap 1 card.',
+          ),
+        ]),
+      ],
+      Game.menteur => [
+        Section(tr('POSER', 'PLAYING')),
+        line(tr('Pose de 1 à 4 cartes face cachée en annonçant leur valeur', 'Lay 1 to 4 cards face down, announcing their rank'), [f(Pip.heart, 11), f(Pip.spade, 4)]),
+        points([
+          tr('Tant que la pile n’est pas ramassée, tout le monde annonce la même valeur.', 'Until the pile is picked up, everyone announces the same rank.'),
+          tr('Tu peux mentir. N’importe qui peut crier MENTEUR !', 'You can lie. Anyone can call LIAR!'),
+          tr('Mensonge : le menteur ramasse la pile. Vérité : celui qui a douté la ramasse.', 'A lie: the liar picks up the pile. The truth: the doubter picks it up.'),
+          tr('Quatre cartes de même valeur en main : elles sortent du jeu.', 'Four of a kind in hand: they leave the game.'),
+          tr('Le premier sans carte gagne.', 'First with no cards wins.'),
+        ]),
+      ],
+      Game.bataille => [
+        Section(tr('JOUER', 'PLAYING')),
+        line(tr('La plus forte carte remporte le pli', 'The highest card takes the trick'), [f(Pip.heart, 9)], [f(Pip.spade, 13)]),
+        points([
+          tr('Chacun retourne la carte du dessus de son paquet.', 'Everyone flips the top card of their pile.'),
+          h.contains(HouseRule.deepWar)
+              ? tr('Égalité : BATAILLE ! Deux cartes cachées, puis une visible.', 'Tie: WAR! Two hidden cards, then one face up.')
+              : tr('Égalité : BATAILLE ! Une carte cachée, puis une visible.', 'Tie: WAR! One hidden card, then one face up.'),
+          tr('Plus de cartes : éliminé. Le dernier avec des cartes gagne.', 'Out of cards: eliminated. The last one with cards wins.'),
+        ]),
+      ],
+      Game.chevaux => [
+        Section(tr('JOUER', 'PLAYING')),
+        points([
+          tr('Un 6 fait sortir un cheval de l’écurie, et fait rejouer.', 'A 6 brings a horse out of the stable, and you roll again.'),
+          tr('Un cheval avance du nombre du dé, sur le tour du plateau.', 'A horse moves by the die, around the board.'),
+          tr('Tomber sur un cheval adverse le renvoie à son écurie.', 'Landing on an opponent sends it back to its stable.'),
+          tr('Après un tour complet, le cheval monte l’escalier de 1 à 6 vers le centre.', 'After a full lap, the horse climbs the stairs from 1 to 6 to the center.'),
+          if (h.contains(HouseRule.exactHome)) tr('Il faut le chiffre exact pour entrer au centre.', 'You need the exact number to reach the center.'),
+          tr('Le premier avec tous ses chevaux au centre gagne.', 'First with all horses in the center wins.'),
+        ]),
+      ],
+      Game.chaos => const [],
+    };
+    return Screen(
+      title: tr('Règles', 'Rules'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _tabs(),
+          const SizedBox(height: 14),
+          Text(gameText(c.game), style: display(20, color: shade(k, .3))),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (final (a, b) in facts)
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(a, style: display(22)),
+                      Text(b, style: body(12.5, color: C.grey)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          ...body2,
+        ],
+      ),
+    );
+  }
+
+  late GameMode _mode = widget.config?.mode ?? GameMode.quinze;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +251,7 @@ class _RulesScreenState extends State<RulesScreen> {
         ),
       ),
     );
+    if (c.game != Game.chaos) return _real(c, line);
     final facts = [
       ('${c.handSize}', tr('cartes', 'cards')),
       ('${c.turnSeconds} s', tr('par tour', 'per turn')),
@@ -62,26 +263,7 @@ class _RulesScreenState extends State<RulesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final m in GameMode.values)
-                  if (m != GameMode.custom || widget.config?.mode == m)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Panel(
-                        cut: 10,
-                        pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        color: m == _mode ? shade(modeColor(m), -.25) : C.panel,
-                        onTap: () => setState(() => _mode = m),
-                        child: Text(modeName(m), style: body(15)),
-                      ),
-                    ),
-              ],
-            ),
-          ),
+          _tabs(),
           const SizedBox(height: 14),
           Text(modeText(_mode), style: display(20, color: shade(modeColor(_mode), .3))),
           const SizedBox(height: 12),

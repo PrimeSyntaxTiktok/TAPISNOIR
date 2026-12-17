@@ -129,8 +129,15 @@ class _TutorialScreenState extends State<TutorialScreen> with TickerProviderStat
   _Step get _s => _steps[_i];
 
   @override
+  void initState() {
+    super.initState();
+    quinzeFaces = false;
+  }
+
+  @override
   void dispose() {
     _fx.dispose();
+    quinzeFaces = true;
     super.dispose();
   }
 

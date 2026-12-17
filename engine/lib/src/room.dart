@@ -14,7 +14,7 @@ import 'rating.dart';
 import 'state.dart';
 
 /// À incrémenter quand le format des messages devient incompatible.
-const int protocolVersion = 1;
+const int protocolVersion = 2;
 
 enum RoomStatus { lobby, playing, finished }
 
@@ -255,7 +255,7 @@ class RoomHost {
     if (status == RoomStatus.playing) return 'inGame';
     if (status == RoomStatus.finished) _toLobby();
     var size = seated.length;
-    final wanted = config.mode == GameMode.duel || config.teams || size < 2 ? config.seats : size;
+    final wanted = config.mode == GameMode.duel || config.teams || size < config.minSeats ? config.seats : size;
     if (size < wanted && config.allowBots) {
       while (seated.length < wanted) {
         final e = _addBot(null);
@@ -263,7 +263,7 @@ class RoomHost {
       }
       size = seated.length;
     }
-    if (size < 2) return 'needPlayers';
+    if (size < config.minSeats) return 'needPlayers';
     final bad = config.copyWith(seats: size).validate();
     if (bad.isNotEmpty) return 'config.${bad.first}';
     final now = clock();
@@ -400,16 +400,9 @@ class RoomHost {
       if (e.apply(id, a, now) == null) _flush();
       return;
     }
-    for (final p in s.players) {
-      final m = member(p.id);
+    for (final i in e.awaited) {
+      final p = s.players[i], m = member(p.id);
       if (m == null || !(m.isBot || m.auto)) continue;
-      final mine = switch (s.phase) {
-        Phase.turn => s.players[s.current] == p,
-        Phase.reaction => s.players[s.pending!.target] == p,
-        Phase.exchange => s.exchanges.any((x) => s.players[x[0]] == p),
-        _ => false,
-      };
-      if (!mine) continue;
       final key = '${p.id}/${s.version}';
       final brain = BotBrain(m.isBot ? config.botLevel : BotLevel.normal, rng);
       final at = _botAt[key];

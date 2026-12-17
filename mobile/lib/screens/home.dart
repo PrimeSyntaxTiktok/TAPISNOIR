@@ -24,7 +24,6 @@ import 'rewards.dart';
 import 'settings.dart';
 import 'shop.dart';
 import 'social.dart';
-import 'tutorial.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -53,10 +52,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Future<void> _start() async {
     if (app.pendingJoin.value != null) return _link();
-    if (!app.settings.tutorialDone) {
-      app.settings.set('tutorialDone', true);
-      await go(context, const TutorialScreen());
-    }
     final last = GameSession.lastRoom;
     if (!mounted || last == null || session != null) return;
     final ok = await confirm(context, tr('Reprendre la partie en ligne ?', 'Resume your online game?'), tr('Reprendre', 'Resume'), color: C.blue, text: last);

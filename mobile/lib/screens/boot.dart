@@ -72,8 +72,8 @@ class _SplashPainter extends CustomPainter {
   _SplashPainter(this.t);
   final double t;
   static const _cards = [
-    GameCard.number(0, Suit.red, 12), GameCard.power(1, Power.attack), GameCard.number(2, Suit.blue, 7), GameCard.power(3, Power.chaos), //
-    GameCard.number(4, Suit.green, 9), GameCard.power(5, Power.domination), GameCard.number(6, Suit.yellow, 3), GameCard.power(7, Power.shield),
+    GameCard.number(0, Suit.red, 7), GameCard.french(1, Pip.spade, 14), GameCard.number(2, Suit.blue, 4), GameCard.french(3, Pip.heart, 13), //
+    GameCard.special(4, Special.plus, value: 15), GameCard.french(5, Pip.diamond, 12), GameCard.number(6, Suit.yellow, 9), GameCard.french(7, Pip.club, 11),
   ];
 
   @override
@@ -240,24 +240,24 @@ class _IntroScreenState extends State<IntroScreen> {
               final w = min(box.maxWidth * .3, box.maxHeight * .2), wide = box.maxWidth > box.maxHeight;
               final pages = [
                 (
-                  _fan(const [GameCard.number(0, Suit.red, 7), GameCard.number(1, Suit.red, 2), GameCard.number(2, Suit.blue, 9)], w),
-                  tr('Même couleur ou plus haut', 'Same color or higher'),
-                  tr('Vide ta main avant les autres.', 'Empty your hand first.'),
+                  _fan(const [GameCard.number(0, Suit.red, 7), GameCard.special(1, Special.plus, value: 15), GameCard.number(2, Suit.blue, 9)], w),
+                  tr('Le +15', 'The +15'),
+                  tr('Jamais de +2 sur +4. Jamais finir sur une noire.', 'Never +2 on +4. Never end on a black card.'),
                 ),
                 (
-                  _fan(const [GameCard.power(3, Power.attack), GameCard.power(4, Power.chaos), GameCard.power(5, Power.shield)], w),
-                  tr('Huit pouvoirs', 'Eight powers'),
-                  tr('Attaque, vole, échange ta main, retourne la table.', 'Attack, steal, swap hands, flip the table.'),
+                  _fan(const [GameCard.french(3, Pip.spade, 14), GameCard.french(4, Pip.heart, 13), GameCard.french(5, Pip.club, 12)], w),
+                  tr('Les vrais jeux', 'The real games'),
+                  tr('Président, 8 américain, Menteur, Bataille, Petits chevaux.', 'President, Crazy Eights, Liar, War, Ludo.'),
                 ),
                 (
                   Wrap(
                     spacing: 10,
                     children: [
-                      for (final i in [0, 1, 7]) PaintBox(w * .85, (c, r) => paintTitle(c, r, i), id: 'i$i'),
+                      for (final g in [Game.president, Game.chevaux, Game.menteur]) PaintBox(w * .85, (c, r) => paintGame(c, r, g), id: 'i${g.name}'),
                     ],
                   ),
-                  tr('Empereur ou Déchu', 'Emperor or Fallen'),
-                  tr('Ta place décide de ton titre.', 'Your rank decides your title.'),
+                  tr('Entre amis', 'With friends'),
+                  tr('En ligne, en Wi-Fi ou contre les bots.', 'Online, on Wi-Fi or against bots.'),
                 ),
               ];
               return Column(

@@ -1,4 +1,4 @@
-/* Pont entre CARD CHAOS et le navigateur, ou l'application Windows (window.chaosDesktop). */
+/* Pont entre Tapis Noir et le navigateur, ou l'application Windows (window.chaosDesktop). */
 (function () {
   'use strict';
   var desk = window.chaosDesktop, auth = null;

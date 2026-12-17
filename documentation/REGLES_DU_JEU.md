@@ -1,5 +1,48 @@
 # Règles du jeu
 
+Tapis Noir réunit six jeux de cartes et de plateau, plus les variantes du Chaos. Chaque jeu a ses règles maison, à cocher avant la partie.
+
+## +15
+Les règles de la maison, avec un jeu de 52 cartes aux faces de couleur.
+- Pose une carte de la **même couleur** ou du **même chiffre** que la pile.
+- **+2** (en couleur) : le suivant pioche 2.
+- **+4, +6, +8, +15** (cartes noires) : se posent sur tout, tu choisis la couleur.
+- Passe, sens inverse, joker.
+- Un + se renvoie **seulement avec le même +** : +2 sur +2, +4 sur +4. Jamais de +2 sur +4 ni de +4 sur +2.
+- **Finir sur une carte noire** (+4, +6, +8, +15, joker) : perdu d'office. La partie continue pour les autres.
+- Rien à jouer : pioche jusqu'à pouvoir jouer (ou une seule carte, selon les règles maison).
+- Avant ta dernière carte, annonce **UNE !**
+
+## Président
+- Une carte plus forte que la pile, paire sur paire, brelan sur brelan. Du 3 au 2 : le 2 est la plus forte.
+- Tout le monde passe : le dernier à avoir posé ouvre une nouvelle pile.
+- Règles maison : le 2 ferme la pile, même valeur = le suivant saute son tour, révolution sur un carré, finir sur un 2 = perdu d'office.
+- Titres : Président, Vice-président, Neutre, Vice-clochard, Clochard. Manche suivante : le Clochard donne ses 2 meilleures cartes au Président, qui lui rend 2 cartes ; le Vice-clochard et le Vice-président échangent 1 carte.
+
+## 8 américain
+- Même couleur ou même valeur.
+- Le **8** se pose sur tout : tu choisis la couleur.
+- **2** : le suivant pioche 2 (un 2 se renvoie avec un autre 2). **7** : le suivant passe son tour. **10** : tu rejoues. **As** : sens inverse.
+- Avant ta dernière carte, annonce **CARTE !**
+
+## Menteur
+- Pose de 1 à 4 cartes face cachée en annonçant leur valeur. Tant que la pile n'est pas ramassée, tout le monde annonce la même valeur.
+- Tu peux mentir. N'importe qui peut crier **MENTEUR !** Mensonge : le menteur ramasse la pile. Vérité : celui qui a douté la ramasse.
+- Quatre cartes de même valeur en main sortent du jeu. Le premier sans carte gagne.
+
+## Bataille
+- Chacun retourne la carte du dessus de son paquet ; la plus forte remporte le pli.
+- Égalité : **BATAILLE !** Une carte cachée puis une visible (deux cachées en règle maison).
+- Plus de cartes : éliminé. Le dernier avec des cartes gagne.
+
+## Petits chevaux
+- Un **6** fait sortir un cheval de l'écurie, et fait rejouer.
+- Un cheval avance du nombre du dé, sur le tour du plateau. Tomber sur un cheval adverse le renvoie à son écurie.
+- Après un tour complet, le cheval monte l'escalier de 1 à 6 vers le centre (chiffre exact en règle maison).
+- Le premier avec tous ses chevaux au centre gagne.
+
+# Chaos
+
 **But** : se débarrasser de toutes ses cartes avant les autres.
 
 ## Le paquet : 80 cartes

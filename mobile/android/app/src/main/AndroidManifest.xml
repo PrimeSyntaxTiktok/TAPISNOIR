@@ -17,7 +17,7 @@
         android:appCategory="game"
         android:dataExtractionRules="@xml/no_backup"
         android:icon="@mipmap/ic_launcher"
-        android:label="CARD CHAOS"
+        android:label="Tapis Noir"
         android:usesCleartextTraffic="false"
         tools:targetApi="31">
         <activity

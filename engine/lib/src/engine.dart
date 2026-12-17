@@ -9,8 +9,25 @@ import 'config.dart';
 import 'rules.dart';
 import 'state.dart';
 
+part 'games/table_game.dart';
+part 'games/match.dart';
+part 'games/president.dart';
+part 'games/menteur.dart';
+part 'games/bataille.dart';
+part 'games/chevaux.dart';
+
 class GameEngine {
-  GameEngine(this.state, this.rng);
+  GameEngine._(this.state, this.rng);
+
+  /// Arbitre du jeu choisi.
+  factory GameEngine(GameState state, Random rng) => switch (state.config.game) {
+    Game.chaos => GameEngine._(state, rng),
+    Game.quinze || Game.huit => MatchEngine(state, rng),
+    Game.president => PresidentEngine(state, rng),
+    Game.menteur => MenteurEngine(state, rng),
+    Game.bataille => BatailleEngine(state, rng),
+    Game.chevaux => ChevauxEngine(state, rng),
+  };
 
   /// Nouvelle partie. En ligne, [rng] doit être `Random.secure()`.
   factory GameEngine.start(RulesConfig config, List<String> ids, Random rng, int now) {
@@ -59,6 +76,17 @@ class GameEngine {
       ..doublePower = false
       ..eventsFired = 0
       ..roundOrder = []
+      ..fallen = []
+      ..asked = -1
+      ..debt = 0
+      ..debtValue = 0
+      ..claim = 0
+      ..dead = []
+      ..fronts = []
+      ..faceDown = {}
+      ..waiting = {}
+      ..horses = []
+      ..die = 0
       ..roundDeadline = now + s.config.maxRoundSeconds * 1000;
     for (final p in s.players) {
       p
@@ -68,7 +96,13 @@ class GameEngine {
         ..windowUntil = 0
         ..falseReports = 0;
     }
-    final seats = s.activeSeats.toList();
+    _setup(prev, now);
+    s.version++;
+  }
+
+  /// Distribution et premier tour, propres à chaque jeu.
+  void _setup(List<int> prev, int now) {
+    final s = state, seats = s.activeSeats.toList();
     for (var i = 0; i < s.config.handSize; i++) {
       for (final p in seats) {
         s.players[p].hand.add(s.draw.removeLast());
@@ -87,7 +121,6 @@ class GameEngine {
     } else {
       _beginTurn(s.current, now);
     }
-    s.version++;
   }
 
   /// Le perdant [low] donne sa meilleure carte ; [high] devra en rendre une de son choix.
@@ -201,7 +234,21 @@ class GameEngine {
   String? apply(String playerId, Map<dynamic, dynamic> a, int now) {
     final p = state.indexOf(playerId);
     if (p < 0) return 'unknownPlayer';
-    final err = switch (a['a']) {
+    final err = _act(p, a, now);
+    if (err == null) state.version++;
+    return err;
+  }
+
+  /// Sièges dont une action est attendue.
+  Set<int> get awaited => switch (state.phase) {
+    Phase.turn => {state.current},
+    Phase.reaction => {state.pending!.target},
+    Phase.exchange => {for (final e in state.exchanges) e[0]},
+    _ => const {},
+  };
+
+  String? _act(int p, Map<dynamic, dynamic> a, int now) {
+    return switch (a['a']) {
       'play' => _play(p, a, now),
       'draw' => _drawAction(p, a, now),
       'pass' => _pass(p, a, now),
@@ -211,8 +258,6 @@ class GameEngine {
       'give' => _give(p, a, now),
       _ => 'unknownAction',
     };
-    if (err == null) state.version++;
-    return err;
   }
 
   String? _guardTurn(int p, Map<dynamic, dynamic> a) {
@@ -560,17 +605,21 @@ class GameEngine {
       case Phase.reaction:
         _hit(now);
       case Phase.exchange:
-        final h = s.players[s.exchanges.first[0]].hand;
-        var low = 0;
-        for (var i = 1; i < h.length; i++) {
-          if (h[i].weight < h[low].weight) low = i;
-        }
-        _finishExchange(0, low, now);
+        _exchangeTimeout(now);
       default:
         _timeout(now);
     }
     s.version++;
     return true;
+  }
+
+  void _exchangeTimeout(int now) {
+    final h = state.players[state.exchanges.first[0]].hand;
+    var low = 0;
+    for (var i = 1; i < h.length; i++) {
+      if (h[i].weight < h[low].weight) low = i;
+    }
+    _finishExchange(0, low, now);
   }
 
   void _timeout(int now) {

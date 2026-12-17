@@ -250,7 +250,7 @@ class VersionPanel extends StatelessWidget {
             const SizedBox(height: 8),
             Btn(tr('Règles', 'Rules'), () => go(context, const RulesScreen()), icon: Icons.menu_book_rounded, color: C.panel2),
             const SizedBox(height: 8),
-            Btn(tr('Tutoriel', 'Tutorial'), () => go(context, const TutorialScreen()), icon: Icons.school_rounded, color: C.panel2),
+            Btn(tr('Tutoriel du Chaos', 'Chaos tutorial'), () => go(context, const TutorialScreen()), icon: Icons.school_rounded, color: C.panel2),
             const SizedBox(height: 8),
             Btn(
               tr('Licences', 'Licenses'),

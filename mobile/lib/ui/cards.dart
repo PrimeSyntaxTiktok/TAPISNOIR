@@ -2,6 +2,7 @@
 library;
 
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:chaos_engine/chaos_engine.dart';
@@ -9,10 +10,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
 import 'art.dart';
+import 'deck.dart';
 
 /// Rapport largeur / hauteur d'une carte.
 const double cardRatio = 0.7;
 const double _w = 252, _h = 360;
+
+/// Finesse des images : nettes jusqu'à 350 pixels réels de large.
+const double _fine = 1.4;
+const Rect _src = Rect.fromLTWH(0, 0, _w * _fine, _h * _fine);
 
 String powerName(Power p) => [
   tr('Attaque', 'Attack'), tr('Échange', 'Swap'), tr('Retour', 'Reverse'), tr('Blocage', 'Block'), //
@@ -34,7 +40,15 @@ String powerText(Power p, RulesConfig c) => [
 ][p.index];
 
 String suitName(Suit s) => [tr('rouge', 'red'), tr('bleu', 'blue'), tr('vert', 'green'), tr('jaune', 'yellow')][s.index];
-String cardLabel(GameCard c) => c.isPower ? powerName(c.power!) : '${c.value} ${suitName(c.suit!)}';
+String cardLabel(GameCard c) {
+  if (c.isPower) return powerName(c.power!);
+  if (c.pip != null) return '${rankName(c.value)} ${tr('de', 'of')} ${pipName(c.pip!)}';
+  if (c.special != null) return '${specialName(c)}${c.suit == null ? '' : ' ${suitName(c.suit!)}'}';
+  return '${c.value} ${suitName(c.suit!)}';
+}
+
+/// Chiffres du jeu Chaos ou du +15 : même objet carte, deux dessins.
+bool quinzeFaces = true;
 
 final Map<String, ui.Image> _cache = {};
 
@@ -47,11 +61,25 @@ void clearCardCache() {
 
 ui.Image _face(GameCard c, int attack) {
   final cb = app.settings.colorBlind;
-  final key = c.isPower ? '${c.power!.code}$attack${app.settings.lang}' : '${c.suit!.code}${c.value}$cb';
-  return _cache[key] ??= rasterize(const Size(_w, _h), (k) => c.isPower ? _paintPower(k, c.power!, attack) : _paintNumber(k, c, cb));
+  final style = '$cb${app.settings.lang}', head = c.code.substring(0, c.code.indexOf('.'));
+  final q = c.special != null || (quinzeFaces && c.suit != null);
+  return _cache['${q ? 'q' : ''}$head$attack$style'] ??= _print(
+    (k) => c.pip != null
+        ? paintFrench(k, c, four: cb)
+        : q
+        ? paintQuinze(k, c, letter: cb)
+        : c.isPower
+        ? _paintPower(k, c.power!, attack)
+        : _paintNumber(k, c, cb),
+  );
 }
 
-ui.Image _back(String id) => _cache['back.$id'] ??= rasterize(const Size(_w, _h), (k) => paintBack(k, id));
+ui.Image _print(void Function(Canvas c) f) => rasterize(_src.size, (k) {
+  k.scale(_fine);
+  f(k);
+});
+
+ui.Image _back(String id) => _cache['back.$id'] ??= _print((k) => paintBack(k, id));
 
 final RRect _outer = RRect.fromRectXY(const Rect.fromLTWH(0, 0, _w, _h), 26, 26);
 
@@ -137,7 +165,7 @@ void _paintPower(Canvas c, Power p, int attack) {
 }
 
 const Map<String, List<Color>> _backs = {
-  'classic': [Color(0xFF2A3A7E), Color(0xFF0B1022), C.violet], 'neon': [Color(0xFF160A33), Color(0xFF05030F), Color(0xFF32F5FF)], //
+  'classic': [Color(0xFF1E1E25), Color(0xFF060608), Color(0xFFE0B65A)], 'neon': [Color(0xFF160A33), Color(0xFF05030F), Color(0xFF32F5FF)], //
   'carbon': [Color(0xFF343B4B), Color(0xFF12151D), C.red], 'royal': [Color(0xFF6B1238), Color(0xFF24051A), C.gold],
   'ice': [Color(0xFFBDEBFF), Color(0xFF2B78C9), Colors.white], 'fire': [Color(0xFFFF8A1F), Color(0xFF7A0F14), C.gold],
   'cyber': [Color(0xFF062B33), Color(0xFF020B12), Color(0xFF2BFFB0)], 'galaxy': [Color(0xFF4A1D8C), Color(0xFF070418), Color(0xFFFF8BE0)],
@@ -210,22 +238,18 @@ void paintBack(Canvas c, String id) {
     ..drawRRect(_outer.deflate(22), line(k.withValues(alpha: .8), 3))
     ..drawCircle(const Offset(126, 180), 70, fill(id == 'ice' || id == 'holo' ? const Color(0xFF1B2A5C) : b[1]))
     ..drawCircle(const Offset(126, 180), 70, line(k, 4));
-  paintVortex(
-    c,
-    const Rect.fromLTWH(72, 126, 108, 108),
-    colors: id == 'classic'
-        ? const [C.red, C.violet, C.blue]
-        : id == 'gold'
-        ? const [Color(0xFFFFE9A8), C.gold, Colors.white]
-        : [k, shade(k, .5), shade(k, -.2)],
-  );
+  if (id == 'classic') {
+    paintSpade(c, const Rect.fromLTWH(86, 136, 80, 84));
+    return;
+  }
+  paintVortex(c, const Rect.fromLTWH(72, 126, 108, 108), colors: id == 'gold' ? const [Color(0xFFFFE9A8), C.gold, Colors.white] : [k, shade(k, .5), shade(k, -.2)]);
   c.drawCircle(const Offset(126, 180), 8, fill(Colors.white));
 }
 
 /// Dessine une carte dans un canevas (cartes en vol, décor). `null` : face cachée.
 void drawCard(Canvas c, Rect r, GameCard? card, {String back = 'classic', int attack = 3, double alpha = 1}) => c.drawImageRect(
   card == null ? _back(back) : _face(card, attack),
-  const Rect.fromLTWH(0, 0, _w, _h),
+  _src,
   r,
   Paint()
     ..filterQuality = FilterQuality.medium
@@ -267,14 +291,17 @@ class _CardPainter extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.width * .07),
       );
     } else if (shadow) {
-      canvas.drawRRect(
-        rr.shift(Offset(0, s.width * .04)),
-        Paint()
-          ..color = const Color(0x88000000)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.width * .05),
-      );
+      canvas
+        ..drawRRect(
+          rr.shift(Offset(s.width * .02, s.width * .055)),
+          Paint()
+            ..color = const Color(0x70000000)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.width * .06),
+        )
+        // La tranche de la carte.
+        ..drawRRect(rr.shift(Offset(0, s.width * .012)), fill(const Color(0xFF9A9383)));
     }
-    canvas.drawImageRect(img, const Rect.fromLTWH(0, 0, _w, _h), r, Paint()..filterQuality = FilterQuality.medium);
+    canvas.drawImageRect(img, _src, r, Paint()..filterQuality = FilterQuality.medium);
     if (dim) canvas.drawRRect(rr, fill(const Color(0x8A080B14)));
   }
 
@@ -297,7 +324,11 @@ Color tableAccent(String id) => (_tables[id] ?? _tables['casino']!)[2];
 void paintTable(Canvas c, Size s, String id) {
   final t = _tables[id] ?? _tables['casino']!, k = t[2], r = Offset.zero & s, rng = Random(id.hashCode & 0xffff);
   final m = max(s.width, s.height), o = Offset(s.width / 2, s.height * .42);
-  c.drawRect(r, Paint()..shader = RadialGradient(center: const Alignment(0, -.16), radius: 1.05, colors: [t[0], t[1]]).createShader(r));
+  // Tapis éclairé par une lampe au-dessus de la pile.
+  c.drawRect(
+    r,
+    Paint()..shader = RadialGradient(center: const Alignment(0, -.16), radius: 1.05, colors: [shade(t[0], .12), t[0], Color.lerp(t[0], t[1], .7)!, t[1]], stops: const [0, .3, .72, 1]).createShader(r),
+  );
   switch (id) {
     case 'wood':
       for (var i = 0; i * 64.0 < s.height; i++) {
@@ -361,13 +392,94 @@ void paintTable(Canvas c, Size s, String id) {
           }
         }
       }
-    default:
-      for (var i = 0; i < 900 && id == 'casino'; i++) {
-        c.drawCircle(Offset(rng.nextDouble() * s.width, rng.nextDouble() * s.height), .8, fill((i.isEven ? Colors.white : Colors.black).withValues(alpha: .05)));
-      }
   }
-  // Assombrissement des bords : le regard reste au centre.
-  c.drawRect(r, Paint()..shader = const RadialGradient(center: Alignment(0, -.1), radius: 1.1, colors: [Color(0x00000000), Color(0x00000000), Color(0x99000000)], stops: [0, .55, 1]).createShader(r));
+  if (id != 'wood' && id != 'marble') _tile(c, r, 'felt');
+  c.drawRect(
+    r,
+    Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(0, -.16),
+        radius: 1.15,
+        colors: [Color(0x1FFFF1CC), Color(0x00FFF1CC), Color(0x00000000), Color(0x8C000000)],
+        stops: [0, .42, .6, 1],
+      ).createShader(r),
+  );
+  _rail(c, r, id);
+}
+
+/// Épaisseur du cadre de la table.
+double railOf(Size s) => (s.shortestSide * .028).clamp(8.0, 22.0);
+
+final Map<String, ui.Image> _tiles = {};
+
+/// Fibres du feutre ou veines du bois, en motif répété.
+void _tile(Canvas c, Rect r, String kind, {double scale = .5}) {
+  final img = _tiles[kind] ??= rasterize(const Size(256, 256), (k) {
+    final rng = Random(7);
+    if (kind == 'felt') {
+      for (var i = 0; i < 5200; i++) {
+        final o = Offset(rng.nextDouble() * 256, rng.nextDouble() * 256), a = rng.nextDouble() * pi * 2, l = 2 + rng.nextDouble() * 7;
+        k.drawLine(o, o + Offset(cos(a), sin(a)) * l, line((i.isEven ? Colors.white : Colors.black).withValues(alpha: .03 + rng.nextDouble() * .07), 1));
+      }
+    } else {
+      for (var i = 0; i < 120; i++) {
+        final y = rng.nextDouble() * 256, d = rng.nextDouble() * 5 - 2.5;
+        k.drawPath(
+          Path()
+            ..moveTo(0, y)
+            ..cubicTo(80, y + d, 170, y - d, 256, y),
+          line((i % 3 == 0 ? Colors.white : Colors.black).withValues(alpha: .04 + rng.nextDouble() * .12), .6 + rng.nextDouble() * 2.2),
+        );
+      }
+    }
+  });
+  final m = Float64List(16)
+    ..[0] = scale
+    ..[5] = scale
+    ..[10] = 1
+    ..[15] = 1;
+  c.drawRect(r, Paint()..shader = ui.ImageShader(img, TileMode.repeated, TileMode.repeated, m));
+}
+
+const Map<String, List<Color>> _rails = {
+  'casino': [Color(0xFF8A4B23), Color(0xFF3B1A0B), C.gold], 'dark': [Color(0xFF3B3F4E), Color(0xFF12141B), Color(0xFF9AA3BC)], //
+  'wood': [Color(0xFF5A2F17), Color(0xFF220F06), C.gold], 'neon': [Color(0xFF2B1B57), Color(0xFF0B0620), Color(0xFF32F5FF)],
+  'marble': [Color(0xFF3A2A22), Color(0xFF150E0B), C.gold], 'royal': [Color(0xFF6A3417), Color(0xFF260F06), C.gold],
+  'future': [Color(0xFF24405F), Color(0xFF081322), Color(0xFF49C6FF)], 'volcano': [Color(0xFF3A2521), Color(0xFF120908), Color(0xFFFF6A1F)],
+  'galaxy': [Color(0xFF2E2157), Color(0xFF0C0820), Color(0xFFFF8BE0)], 'custom': [Color(0xFF4A2330), Color(0xFF180B12), C.gold],
+};
+
+/// Cadre de table : bois verni, filet de métal et ombre portée sur le tapis.
+void _rail(Canvas c, Rect r, String id) {
+  final k = _rails[id] ?? _rails['casino']!, w = railOf(r.size), inner = RRect.fromRectXY(r.deflate(w), w * 2.2, w * 2.2);
+  final frame = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(r)
+    ..addRRect(inner);
+  c
+    ..save()
+    ..clipRRect(inner)
+    ..drawRRect(
+      inner.inflate(w * .6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 1.6
+        ..color = const Color(0xB0000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * .7),
+    )
+    ..restore()
+    ..save()
+    ..clipPath(frame)
+    ..drawRect(
+      r,
+      Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(k[0], .18), k[0], k[1], k[0], k[1]], stops: const [0, .2, .5, .8, 1]).createShader(r),
+    );
+  _tile(c, r, 'wood', scale: .8);
+  c
+    ..restore()
+    ..drawRRect(inner.inflate(w * .42), line(Colors.white.withValues(alpha: .12), w * .16))
+    ..drawRRect(inner, line(shade(k[2], -.35), w * .2))
+    ..drawRRect(inner.shift(Offset(0, -w * .05)), line(k[2].withValues(alpha: .85), w * .09));
 }
 
 class TableBackground extends StatelessWidget {

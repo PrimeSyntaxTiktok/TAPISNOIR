@@ -45,7 +45,7 @@ Future<void> bootApp({Map<String, Object> settings = const {}}) async {
   SharedPreferences.setMockInitialValues({
     'settings': jsonEncode({'lang': 'fr', 'introDone': true, 'tutorialDone': true, 'music': 0.0, 'sfx': 0.0, 'reduceMotion': true, ...settings}),
   });
-  PackageInfo.setMockInitialValues(appName: 'CARD CHAOS', packageName: 'com.primesyntax.cardchaos', version: '1.0.0', buildNumber: '1', buildSignature: '');
+  PackageInfo.setMockInitialValues(appName: 'Tapis Noir', packageName: 'com.primesyntax.cardchaos', version: '1.0.0', buildNumber: '1', buildSignature: '');
   app.settings = Settings({});
   audio.disable();
   await app.load();

@@ -1,5 +1,11 @@
 # Historique
 
+## 2.0.0
+- Le jeu s'appelle maintenant Tapis Noir : nouveau logo, nouvelle icône, nouveau dos de carte.
+- Six vrais jeux : +15, Président, 8 américain, Menteur, Bataille, Petits chevaux.
+- Règles maison pour chaque jeu ; règles complètes dans le jeu.
+- Les anciens modes deviennent les variantes du Chaos.
+
 ## 1.2.0
 - Version navigateur : affichage téléphone ou PC choisi automatiquement.
 - Application Windows avec mises à jour automatiques.

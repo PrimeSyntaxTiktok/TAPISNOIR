@@ -102,13 +102,14 @@ Future<void> joinRoom(BuildContext context, String code) async {
 // ------------------------------------------------------------------ Cartes de mode
 
 class ModeTile extends StatelessWidget {
-  const ModeTile(this.mode, {super.key, this.selected = false, this.onTap});
+  const ModeTile(this.mode, {super.key, this.selected = false, this.onTap, this.game = false});
   final GameMode mode;
-  final bool selected;
+  final bool selected, game;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final k = modeColor(mode);
+    final whole = game || mode.game != Game.chaos;
+    final k = whole ? gameColor(mode.game) : modeColor(mode);
     return Panel(
       cut: 16,
       pad: const EdgeInsets.all(11),
@@ -117,7 +118,7 @@ class ModeTile extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          PaintBox(42, (c, r) => paintMode(c, r, mode), id: mode.name),
+          PaintBox(42, (c, r) => whole ? paintGame(c, r, mode.game) : paintMode(c, r, mode), id: whole ? 'g${mode.game.name}' : mode.name),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -126,11 +127,11 @@ class ModeTile extends StatelessWidget {
               children: [
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(modeName(mode), style: display(17)),
+                  child: Text(whole ? gameName(mode.game) : modeName(mode), style: display(17)),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  modeText(mode),
+                  whole ? gameText(mode.game) : modeText(mode),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: body(12, color: selected ? C.white : C.grey),
@@ -155,44 +156,53 @@ class ModePicker extends StatelessWidget {
       for (final m in modes)
         if (!app.cloud.modeDisabled(m.name)) m,
     ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 290) {
-          return Column(
-            children: [
-              for (final m in l)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: ModeTile(m, selected: m == value, onTap: () => onPick(m)),
-                ),
-            ],
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < l.length; i += 2)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 9),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: ModeTile(l[i], selected: l[i] == value, onTap: () => onPick(l[i])),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: i + 1 < l.length ? ModeTile(l[i + 1], selected: l[i + 1] == value, onTap: () => onPick(l[i + 1])) : const SizedBox(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+    // Un jeu = sa première variante ; le Chaos garde la variante choisie.
+    final games = <GameMode>[
+      for (final g in Game.values)
+        if (l.where((m) => m.game == g).firstOrNull case final m?) value.game == g ? value : m,
+    ];
+    final variants = value.game == Game.chaos
+        ? [
+            for (final m in l)
+              if (m.game == Game.chaos) m,
+          ]
+        : const <GameMode>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _grid(games, (m) => ModeTile(m, game: true, selected: m.game == value.game, onTap: () => onPick(m.game == value.game ? value : m))),
+        if (variants.length > 1) ...[Section(tr('VARIANTES DU CHAOS', 'CHAOS VARIANTS')), _grid(variants, (m) => ModeTile(m, selected: m == value, onTap: () => onPick(m)))],
+      ],
     );
   }
+
+  Widget _grid(List<GameMode> l, Widget Function(GameMode) tile) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 290) {
+        return Column(
+          children: [for (final m in l) Padding(padding: const EdgeInsets.only(bottom: 8), child: tile(m))],
+        );
+      }
+      return Column(
+        children: [
+          for (var i = 0; i < l.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: tile(l[i])),
+                    const SizedBox(width: 9),
+                    Expanded(child: i + 1 < l.length ? tile(l[i + 1]) : const SizedBox()),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// Places, manches, niveau des bots ; tout le reste en mode personnalisé.
@@ -212,6 +222,49 @@ class ConfigPanel extends StatelessWidget {
         ? 3
         : 2;
     final errs = c.validate();
+    if (c.game != Game.chaos) {
+      final house = houseRules[c.game]!;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Panel(
+            child: Column(
+              children: [
+                Stepper2(tr('Joueurs', 'Players'), c.seats, c.minSeats, c.maxSeats, i((v) => c.withSeats(v))),
+                if (c.game == Game.chevaux) Stepper2(tr('Chevaux', 'Horses'), c.handSize, 1, 4, i((v) => c.copyWith(handSize: v))),
+                if (c.game == Game.quinze || c.game == Game.huit) Stepper2(tr('Cartes en main', 'Hand size'), c.handSize, 5, 10, i((v) => c.copyWith(handSize: v))),
+                if (c.game != Game.bataille && c.game != Game.chevaux) Stepper2(tr('Manches', 'Rounds'), c.rounds, 1, 10, i((v) => c.copyWith(rounds: v))),
+                Stepper2(tr('Temps par tour', 'Turn time'), c.turnSeconds, 5, 60, i((v) => c.copyWith(turnSeconds: v)), step: 5, show: (v) => '$v s'),
+                if (bots) ...[
+                  const SizedBox(height: 6),
+                  Choice<BotLevel>({for (final l in BotLevel.values) l: botLevelName(l)}, c.botLevel, f == null ? null : (v) => f(c.copyWith(botLevel: v)), color: C.violet),
+                ],
+              ],
+            ),
+          ),
+          if (house.isNotEmpty) ...[
+            Section(tr('RÈGLES MAISON', 'HOUSE RULES')),
+            Panel(
+              child: Column(
+                children: [
+                  for (final h in house) Toggle(houseName(h), c.house.contains(h), b((v) => c.copyWith(house: v ? {...c.house, h} : ({...c.house}..remove(h))))),
+                  if (c.game == Game.quinze || c.game == Game.huit) Toggle(tr('Annoncer ${callWord(c)}', 'Call ${callWord(c)}'), c.lastCardRule, b((v) => c.copyWith(lastCardRule: v))),
+                ],
+              ),
+            ),
+          ],
+          for (final e in errs)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                configText(e),
+                textAlign: TextAlign.center,
+                style: body(15, color: C.red),
+              ),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -316,7 +369,7 @@ RulesConfig lastConfig(String key) {
       // Ancien format.
     }
   }
-  return RulesConfig.preset(GameMode.classic);
+  return RulesConfig.preset(GameMode.quinze);
 }
 
 class OfflineScreen extends StatefulWidget {
@@ -457,7 +510,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
   }
 
   Future<void> _quick({required bool ranked}) async {
-    var mode = GameMode.classic;
+    var mode = GameMode.quinze;
     if (!ranked) {
       final m = await popup<GameMode>(
         context,
@@ -468,7 +521,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             Text(tr('Quel mode ?', 'Which mode?'), style: display(23)),
             const SizedBox(height: 12),
             ModePicker(
-              GameMode.classic,
+              GameMode.quinze,
               (m) => Navigator.pop(x, m),
               modes: [
                 for (final m in GameMode.values)
@@ -495,7 +548,12 @@ class _OnlineScreenState extends State<OnlineScreen> {
       builder: (context, _) {
         final p = app.profile, d = Division.of(p.rating), q = _q.toLowerCase();
         final rooms = (_rooms ?? const [])
-            .where((r) => (!_free || r.players < r.seats) && (_mode == null || r.mode == _mode!.name) && (q.isEmpty || r.host.toLowerCase().contains(q) || r.code.toLowerCase() == q))
+            .where(
+              (r) =>
+                  (!_free || r.players < r.seats) &&
+                  (_mode == null || GameMode.values.asNameMap()[r.mode]?.game == _mode!.game) &&
+                  (q.isEmpty || r.host.toLowerCase().contains(q) || r.code.toLowerCase() == q),
+            )
             .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -545,8 +603,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
                   scrollDirection: Axis.horizontal,
                   children: [
                     _chip(tr('Places libres', 'Free seats'), _free, () => setState(() => _free = !_free)),
-                    for (final m in GameMode.values)
-                      if (!app.cloud.modeDisabled(m.name)) _chip(modeName(m), _mode == m, () => setState(() => _mode = _mode == m ? null : m)),
+                    for (final g in Game.values)
+                      if (modesOf(g).first case final m) _chip(gameName(g), _mode?.game == g, () => setState(() => _mode = _mode?.game == g ? null : m)),
                   ],
                 ),
               ),

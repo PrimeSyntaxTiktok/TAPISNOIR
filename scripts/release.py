@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Publie une version de CARD CHAOS.
+"""Publie une version de Tapis Noir.
 
 Usage : python scripts/release.py X.Y.Z [--sans-tests]
   1. vérifie release-notes/vX.Y.Z.md et le dépôt GitHub ;
@@ -85,7 +85,7 @@ def main():
 
     run("git", "add", "-A")
     if out("git", "status", "--porcelain"):
-        run("git", *ME, "commit", "-m", f"CARD CHAOS {tag}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+        run("git", *ME, "commit", "-m", f"Tapis Noir {tag}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
     run("git", "tag", tag)
     if not out("git", "remote"):
         run("git", "remote", "add", "origin", f"https://github.com/{REPO}.git")
@@ -93,7 +93,7 @@ def main():
     run("git", "push", "origin", tag)
 
     # Brouillon d'abord : les téléphones ne voient la version qu'une fois tous les fichiers en place.
-    rel = api(token, "POST", base + "/releases", {"tag_name": tag, "name": f"CARD CHAOS {v}", "draft": True,
+    rel = api(token, "POST", base + "/releases", {"tag_name": tag, "name": f"Tapis Noir {v}", "draft": True,
                                                   "body": notes.read_text(encoding="utf-8")})
     for name in ASSETS:
         print("envoi", name)
