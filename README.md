@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="420" alt="Tapis Noir"></p>
 <p align="center"><b>Les grands jeux de cartes, entre amis.</b><br>+15, Président, 8 américain, Menteur, Bataille et Petits chevaux, sur Android, Windows et dans le navigateur.</p>
-<p align="center"><a href="https://primesyntaxtiktok.github.io/CARDCHAOS/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/CARDCHAOS/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
+<p align="center"><a href="https://primesyntaxtiktok.github.io/TAPISNOIR/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
 
 <p align="center">
   <img src="documentation/images/accueil.png" width="200" alt="Accueil">

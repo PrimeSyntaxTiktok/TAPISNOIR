@@ -1,5 +1,8 @@
 # Historique
 
+## 2.0.1
+- Nouvelle adresse du site : primesyntaxtiktok.github.io/TAPISNOIR.
+
 ## 2.0.0
 - Le jeu s'appelle maintenant Tapis Noir : nouveau logo, nouvelle icône, nouveau dos de carte.
 - Six vrais jeux : +15, Président, 8 américain, Menteur, Bataille, Petits chevaux.

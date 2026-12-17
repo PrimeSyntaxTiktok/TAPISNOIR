@@ -17,7 +17,7 @@ import sys
 import urllib.error
 import urllib.request
 
-REPO = "PrimeSyntaxTiktok/CARDCHAOS"
+REPO = "PrimeSyntaxTiktok/TAPISNOIR"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBSPEC = ROOT / "mobile/pubspec.yaml"
 TOOLS = pathlib.Path(os.environ.get("DEV_TOOLS", pathlib.Path.home() / "dev-tools"))

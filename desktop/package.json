@@ -1,14 +1,14 @@
 {
   "name": "cardchaos",
   "productName": "Tapis Noir",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tapis Noir : les grands jeux de cartes, entre amis.",
   "author": "PrimeSyntaxTiktok",
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
-  "homepage": "https://primesyntaxtiktok.github.io/CARDCHAOS/",
-  "repository": { "type": "git", "url": "https://github.com/PrimeSyntaxTiktok/CARDCHAOS.git" },
+  "homepage": "https://primesyntaxtiktok.github.io/TAPISNOIR/",
+  "repository": { "type": "git", "url": "https://github.com/PrimeSyntaxTiktok/TAPISNOIR.git" },
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never"
@@ -43,6 +43,6 @@
       "uninstallerIcon": "build/icon.ico",
       "language": "1036"
     },
-    "publish": [{ "provider": "github", "owner": "PrimeSyntaxTiktok", "repo": "CARDCHAOS", "releaseType": "release" }]
+    "publish": [{ "provider": "github", "owner": "PrimeSyntaxTiktok", "repo": "TAPISNOIR", "releaseType": "release" }]
   }
 }
