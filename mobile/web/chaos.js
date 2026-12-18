@@ -15,6 +15,9 @@
      même quand leur navigateur demande la « version pour ordinateur ». */
   var ua = navigator.userAgent;
   var touch = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || matchMedia('(pointer: coarse)').matches;
+  /* iPhone et iPad dans le navigateur, pas encore ajoutés à l'écran d'accueil. */
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
 
   function google(lang) {
     if (desk) return desk.google(lang);
@@ -72,6 +75,7 @@
 
   window.chaos = {
     pc: !!desk || !touch,
+    iosBrowser: !desk && apple && !standalone,
     pushToken: pushToken,
     /* Application Windows : rester dans la zone de notification à la fermeture, et démarrer avec Windows. */
     background: function (on) { if (desk && desk.background) desk.background(!!on); },

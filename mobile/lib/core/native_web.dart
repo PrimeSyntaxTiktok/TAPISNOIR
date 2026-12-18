@@ -11,6 +11,7 @@ external _Chaos get _js;
 
 extension type _Chaos(JSObject _) implements JSObject {
   external bool get pc;
+  external bool get iosBrowser;
   external bool get desktop;
   external bool get ogg;
   external JSPromise<JSString> google(String lang);
@@ -35,6 +36,9 @@ abstract final class Native {
   static bool pc = _js.pc;
 
   static final bool ogg = _js.ogg;
+
+  /// iPhone ou iPad dans le navigateur, pas encore sur l'écran d'accueil.
+  static final bool iosBrowser = _js.iosBrowser;
 
   /// Application Windows.
   static bool desktop = _js.desktop;

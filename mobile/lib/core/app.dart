@@ -52,6 +52,7 @@ class Settings extends ChangeNotifier {
   double get textScale => _g('textScale', 1.0);
   bool get colorBlind => _g('colorBlind', false);
   bool get assist => _g('assist', true);
+  bool get iosTip => _g('iosTip', false);
   bool get confirmSwap => _g('confirmSwap', true);
   String get sort => _g('sort', 'value');
   int get orientation => _g('orientation', 0);

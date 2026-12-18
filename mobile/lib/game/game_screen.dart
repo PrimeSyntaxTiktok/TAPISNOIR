@@ -383,7 +383,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             final n = e.cards.length;
             audio.play('combo');
             fx.combo(pile, n, _tint(e.cards.last));
-            if (n > 2) _say(_Banner([tr('PAIRE', 'PAIR'), tr('BRELAN', 'TRIPLE'), tr('CARRÉ', 'QUAD')][n - 2], C.gold, big: n > 2), 800);
+            if (n > 2) _say(_Banner(_comboName(n), C.gold, big: n > 2), 800);
             await _wait(260);
           } else if (e.cards.first.isPower) {
             fx
@@ -1424,7 +1424,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final n = _pile.isEmpty ? 0 : _pile.last.length;
     final real = v.game != Game.chaos;
     final chips = [
-      if (n > 1 && v.game != Game.menteur && !_newGames.contains(v.game)) ([tr('PAIRE', 'PAIR'), tr('BRELAN', 'TRIPLE'), tr('CARRÉ', 'QUAD')][n - 2], C.gold),
+      if (n > 1 && v.game != Game.menteur && !_newGames.contains(v.game)) (_comboName(n), C.gold),
       if (v.debt > 0) ('+${v.debt}', C.red),
       if (v.asked >= 0) (v.game == Game.huit ? pipName(Pip.values[v.asked]).toUpperCase() : suitName(Suit.values[v.asked]).toUpperCase(), _askedColor(v.game, v.asked)),
       if (v.game == Game.menteur && v.claim > 0) (rankName(v.claim, many: true).toUpperCase(), const Color(0xFFB98CFF)),
@@ -2150,3 +2150,6 @@ class _Direction extends CustomPainter {
   @override
   bool shouldRepaint(_Direction o) => o.dir != dir || o.o != this.o || o.r != r;
 }
+
+/// Plusieurs cartes de même valeur posées d'un coup ; le +15 en permet plus de quatre.
+String _comboName(int n) => n > 4 ? '× $n' : [tr('PAIRE', 'PAIR'), tr('BRELAN', 'TRIPLE'), tr('CARRÉ', 'QUAD')][n - 2];

@@ -166,6 +166,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
 }
 
+/// iPhone et iPad : ajout à l'écran d'accueil, en trois gestes.
+Future<void> iosInstall(BuildContext context) => popup<void>(context, (x) {
+  Widget step(int n, IconData i, String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Panel(
+      cut: 12,
+      pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Text('$n', style: display(24, color: C.gold)),
+          const SizedBox(width: 14),
+          Icon(i, color: C.blue, size: 28),
+          const SizedBox(width: 12),
+          Expanded(child: Text(t, style: body(16))),
+        ],
+      ),
+    ),
+  );
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Center(child: LogoView(width: 150)),
+      const SizedBox(height: 14),
+      Text(tr('Sur l’écran d’accueil', 'On your home screen'), textAlign: TextAlign.center, style: display(22)),
+      const SizedBox(height: 16),
+      step(1, Icons.ios_share_rounded, tr('Partager', 'Share')),
+      step(2, Icons.add_box_outlined, tr('Sur l’écran d’accueil', 'Add to Home Screen')),
+      step(3, Icons.check_circle_rounded, tr('Ajouter', 'Add')),
+      const SizedBox(height: 6),
+      Btn('OK', () => Navigator.pop(x), color: C.blue, size: 16),
+    ],
+  );
+});
+
 /// Version installée, recherche et installation d'une mise à jour.
 class VersionPanel extends StatelessWidget {
   const VersionPanel({super.key, this.compact = false});
@@ -249,6 +284,7 @@ class VersionPanel extends StatelessWidget {
             Btn(tr('Télécharger à la main', 'Download manually'), () => Native.openUrl(u.page), icon: Icons.open_in_new_rounded, color: C.panel2),
           ],
           if (!compact) ...[
+            if (Native.iosBrowser) ...[const SizedBox(height: 8), Btn(tr('Application iPhone', 'iPhone app'), () => iosInstall(context), icon: Icons.add_to_home_screen_rounded, color: C.panel2)],
             if (kIsWeb && !Native.desktop && (Native.pc || defaultTargetPlatform == TargetPlatform.android)) ...[
               const SizedBox(height: 8),
               Btn(

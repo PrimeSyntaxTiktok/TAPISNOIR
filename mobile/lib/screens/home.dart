@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
 import '../core/cloud.dart';
+import '../core/native.dart';
 import '../core/session.dart';
 import '../core/updater.dart';
 import '../game/game_screen.dart';
@@ -52,6 +53,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Future<void> _start() async {
     if (app.pendingJoin.value != null) return _link();
+    if (Native.iosBrowser && !app.settings.iosTip) {
+      app.settings.set('iosTip', true);
+      return iosInstall(context);
+    }
     final last = GameSession.lastRoom;
     if (!mounted || last == null || session != null) return;
     final ok = await confirm(context, tr('Reprendre la partie en ligne ?', 'Resume your online game?'), tr('Reprendre', 'Resume'), color: C.blue, text: last);

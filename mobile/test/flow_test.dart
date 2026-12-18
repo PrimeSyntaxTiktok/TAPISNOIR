@@ -31,8 +31,9 @@ void main() {
     return k;
   }
 
-  testWidgets('coupe : du quart de finale au classement', timeout: const Timeout(Duration(minutes: 9)), (t) async {
-    await t.runAsync(bootApp);
+  // La Coupe se joue au +15 : animations réduites pour tenir dans le temps.
+  testWidgets('coupe : du quart de finale au classement', timeout: const Timeout(Duration(minutes: 14)), (t) async {
+    await t.runAsync(() => bootApp(settings: {'reduceMotion': true}));
     final k = await open(t, const CupScreen());
     await shot(t, find.byKey(k), 'parcours/coupe_0');
     await t.tap(find.text('COMMENCER'));

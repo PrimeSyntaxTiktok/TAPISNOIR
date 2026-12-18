@@ -15,6 +15,8 @@ abstract final class Native {
   /// Faux sur les navigateurs qui ne lisent pas l'Ogg : le jeu prend alors le MP3.
   static const bool ogg = true;
 
+  static const bool iosBrowser = false;
+
   /// Application Windows.
   static bool desktop = false;
 

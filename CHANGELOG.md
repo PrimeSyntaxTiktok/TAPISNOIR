@@ -1,5 +1,10 @@
 # Historique
 
+## 3.0.1
+- iPhone et iPad : installation sur l’écran d’accueil depuis Safari.
+- +15 : cinq cartes identiques ou plus posées d’un coup ne bloquent plus la partie.
+- La Coupe : une manche par tour, deux en finale.
+
 ## 3.0.0
 - Cinq nouveaux jeux : Dames, Reversi, Morpion, Bataille navale, Yams, avec leurs bots, succès et défis.
 - Le jeu Chaos est retiré ; la Coupe se joue au +15.

@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.png" width="420" alt="Tapis Noir"></p>
 <p align="center"><b>Les grands jeux de cartes et de plateau, entre amis.</b><br>Quinze jeux, en ligne avec tes amis, sur Android, Windows et dans le navigateur.</p>
-<p align="center"><a href="https://primesyntaxtiktok.github.io/TAPISNOIR/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
+<p align="center"><a href="https://primesyntaxtiktok.github.io/TAPISNOIR/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a> · <a href="documentation/INSTALLATION_IPHONE.md"><b>iPhone</b></a></p>
 
 <p align="center">
   <img src="documentation/images/accueil.png" width="200" alt="Accueil">
@@ -40,6 +40,7 @@ Chaque jeu de cartes a ses règles maison à cocher.
 | | |
 |---|---|
 | [Installer sur Android](documentation/INSTALLATION_ANDROID.md) | [Règles du jeu](documentation/REGLES_DU_JEU.md) |
+| [Installer sur iPhone](documentation/INSTALLATION_IPHONE.md) | |
 | [Préparer le PC](documentation/INSTALLATION_WINDOWS.md) | [Architecture](documentation/ARCHITECTURE.md) |
 | [Configuration](documentation/CONFIGURATION.md) | [Protocole des salons](documentation/WEBSOCKET_PROTOCOL.md) |
 | [Publier une version](documentation/DEPLOIEMENT.md) | [Sécurité](documentation/SECURITE.md) |

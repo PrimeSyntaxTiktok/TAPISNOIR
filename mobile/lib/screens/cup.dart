@@ -55,7 +55,7 @@ class Cup {
   RoomMember? bot(String id) => bots.where((b) => b.id == id).firstOrNull;
   List<String> get table => stage == 0 ? alive.sublist(0, 4) : alive;
 
-  RulesConfig get config => RulesConfig.preset(GameMode.quinze, seats: stage == 2 ? 2 : 4, rounds: stage == 2 ? 3 : 2, botLevel: level);
+  RulesConfig get config => RulesConfig.preset(GameMode.quinze, seats: stage == 2 ? 2 : 4, rounds: stage == 2 ? 2 : 1, botLevel: level);
 
   /// Applique le classement de la table du joueur. Renvoie sa place finale, ou 0 s'il continue.
   int finish(List<String> order) {
