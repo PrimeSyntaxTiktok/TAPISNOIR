@@ -27,7 +27,7 @@ class App : Application() {
 
     companion object {
         /** Identifiant de l'application Android dans la console Firebase (Paramètres du projet). */
-        const val APP_ID = ""
+        const val APP_ID = "1:625395489880:android:90d19fa73910cd63dafe2d"
         val ready get() = APP_ID.isNotEmpty()
     }
 }

@@ -15,10 +15,10 @@ import 'app.dart';
 import 'native.dart';
 
 /// Adresse du serveur de notifications ; vide tant qu'il n'est pas déployé.
-const String pushUrl = String.fromEnvironment('PUSH_URL', defaultValue: '');
+const String pushUrl = String.fromEnvironment('PUSH_URL', defaultValue: 'https://tapisnoir-notify.fortdex-relay.workers.dev');
 
 /// Clé publique « Web Push » de la console Firebase (Cloud Messaging).
-const String pushVapid = String.fromEnvironment('PUSH_VAPID', defaultValue: '');
+const String pushVapid = String.fromEnvironment('PUSH_VAPID', defaultValue: 'BCf4NUYE6Wh1C47Nnw8DLwbQUOJTvvzHGR0FBV9ViWAU56zNUejUQ_6imvfm1EliAtmSv-rUiBYD0sf7lPrLk_Q');
 
 class Push {
   Push(this.fb);

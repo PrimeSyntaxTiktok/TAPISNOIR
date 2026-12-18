@@ -1,5 +1,8 @@
 # Historique
 
+## 2.2.1
+- Notifications appli fermée sur Android, Windows et navigateur : ton tour, invitation, partie publique d’un ami, demande d’ami.
+
 ## 2.2.0
 - Quatre nouveaux jeux : Belote, Dame de pique, Rami, 4 en ligne.
 - +15 : plusieurs cartes du même chiffre d’un coup ; on rejoue après avoir pioché un +2.
