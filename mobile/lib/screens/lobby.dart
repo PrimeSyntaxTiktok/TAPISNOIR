@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/app.dart';
+import '../core/cloud.dart';
 import '../core/links.dart';
 import '../core/native.dart';
 import '../core/session.dart';
@@ -21,6 +22,7 @@ import '../ui/widgets.dart';
 import 'play.dart';
 import 'rules.dart';
 import 'settings.dart';
+import 'social.dart';
 
 class LobbyScreen extends StatefulWidget {
   const LobbyScreen(this.session, {super.key});
@@ -106,47 +108,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
   }
 
   String get _link => s.kind == SessionKind.lan ? 'cardchaos://lan/${_ips.firstOrNull ?? ''}:${s.server?.port ?? lanPort}' : joinLink(c.code);
-
-  Future<void> _invite() => popup<void>(
-    context,
-    (x) => ListenableBuilder(
-      listenable: app.cloud,
-      builder: (x, _) {
-        final l = app.cloud.friends.values.toList()..sort((a, b) => (a.status == 'off' ? 1 : 0).compareTo(b.status == 'off' ? 1 : 0));
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(tr('Inviter', 'Invite'), style: display(23)),
-            const SizedBox(height: 12),
-            if (l.isEmpty) Empty(Icons.group_rounded, tr('Aucun ami pour l’instant', 'No friends yet')),
-            for (final f in l)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    AvatarView(f.profile.avatar, frame: f.profile.frame, size: 42, grey: f.status == 'off'),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(f.profile.name, overflow: TextOverflow.ellipsis, style: body(16)),
-                    ),
-                    Btn(
-                      tr('Inviter', 'Invite'),
-                      () async {
-                        final e = await app.cloud.invite(f.profile.uid, c.code, c.config.game);
-                        toast(e == null ? tr('Invitation envoyée', 'Invitation sent') : errText(e));
-                      },
-                      height: 40,
-                      size: 14,
-                      expand: false,
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    ),
-  );
 
   Future<void> _settings() async {
     var cfg = c.config;
@@ -284,8 +245,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   label: Native.pc ? tr('Copier le lien', 'Copy link') : tr('Partager', 'Share'),
                                   size: 42,
                                 ),
-                                const SizedBox(width: 8),
-                                IconBtn(Icons.person_add_rounded, _invite, label: tr('Inviter', 'Invite'), size: 42),
                               ],
                             ],
                           ),
@@ -348,6 +307,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
             if (host && !s.quickMatch && left > 0 && c.config.allowBots)
               Btn(tr('AJOUTER UN BOT', 'ADD A BOT'), () => c.send({'t': 'bot'}), icon: Icons.smart_toy_rounded, color: C.panel2, size: 16, height: 48),
             if (watch.isNotEmpty) ...[Section(tr('SPECTATEURS', 'SPECTATORS')), for (final m in watch) _member(m, -1)],
+            if (!lan && !s.quickMatch && app.cloud.online) FriendInvites(s),
           ],
         ),
       ),
@@ -393,5 +353,90 @@ class _LobbyScreenState extends State<LobbyScreen> {
         ],
       ),
     ),
+  );
+}
+
+/// Amis à inviter dans le salon, un bouton par ami.
+class FriendInvites extends StatefulWidget {
+  const FriendInvites(this.session, {super.key});
+  final GameSession session;
+  @override
+  State<FriendInvites> createState() => _FriendInvitesState();
+}
+
+class _FriendInvitesState extends State<FriendInvites> {
+  RoomClient get c => widget.session.client;
+
+  /// Amis absents du salon : en ligne d'abord.
+  List<Friend> get _friends {
+    int rank(String st) => switch (st) {
+      'room' => 0,
+      'on' => 1,
+      'game' => 2,
+      _ => 3,
+    };
+    return [
+      for (final f in app.cloud.friends.values)
+        if (c.member(f.profile.uid)?.left ?? true) f,
+    ]..sort((a, b) => rank(a.status) == rank(b.status) ? a.profile.name.toLowerCase().compareTo(b.profile.name.toLowerCase()) : rank(a.status) - rank(b.status));
+  }
+
+  Future<void> _invite(Friend f) async {
+    final uid = f.profile.uid;
+    setState(() => widget.session.invited.add(uid));
+    final e = await app.cloud.invite(uid, c.code, c.config.game);
+    if (e != null) {
+      widget.session.invited.remove(uid);
+      toast(errText(e), color: C.red);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Widget _friend(Friend f) {
+    final sent = widget.session.invited.contains(f.profile.uid);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Panel(
+        cut: 11,
+        pad: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          children: [
+            AvatarView(f.profile.avatar, frame: f.profile.frame, size: 40, grey: f.status == 'off'),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    f.profile.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: body(15.5, w: FontWeight.w800),
+                  ),
+                  Text(statusText(f.status), style: body(13, color: statusColor(f.status))),
+                ],
+              ),
+            ),
+            Btn(
+              sent ? tr('Invité', 'Invited') : tr('Inviter', 'Invite'),
+              sent ? null : () => unawaited(_invite(f)),
+              icon: sent ? Icons.check_rounded : Icons.sports_esports_rounded,
+              color: C.violet,
+              height: 40,
+              size: 14,
+              expand: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: app.cloud,
+    builder: (context, _) {
+      final l = _friends;
+      return l.isEmpty ? const SizedBox.shrink() : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Section(tr('INVITER DES AMIS', 'INVITE FRIENDS')), for (final f in l) _friend(f)]);
+    },
   );
 }

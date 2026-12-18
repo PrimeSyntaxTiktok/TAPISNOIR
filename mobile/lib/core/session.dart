@@ -29,6 +29,9 @@ class GameSession extends ChangeNotifier {
   Map<String, dynamic>? _snap;
   bool paused = false, quickMatch = false, closed = false;
 
+  /// Amis déjà invités dans ce salon.
+  final Set<String> invited = {};
+
   /// Étape d'une coupe : le résultat est géré par l'écran du tournoi.
   bool cupStage = false;
 

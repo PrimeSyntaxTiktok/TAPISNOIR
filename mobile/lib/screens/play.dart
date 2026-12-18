@@ -95,6 +95,48 @@ Future<bool> needOnline(BuildContext context) async {
   return c.online;
 }
 
+/// Invite un ami : dans le salon en cours, sinon dans un nouveau salon privé du jeu choisi.
+Future<void> inviteFriend(BuildContext context, Friend f) async {
+  final uid = f.profile.uid, s = session;
+  if (s != null) {
+    if (!s.online || s.closed) return toast(tr('Termine d’abord ta partie', 'Finish your game first'));
+    final e = await app.cloud.invite(uid, s.client.code, s.client.config.game);
+    if (e == null) s.invited.add(uid);
+    return toast(e == null ? tr('Invitation envoyée', 'Invitation sent') : errText(e), color: e == null ? C.panel2 : C.red);
+  }
+  final last = lastConfig('room');
+  final m = await popup<GameMode>(
+    context,
+    width: 560,
+    (x) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            AvatarView(f.profile.avatar, frame: f.profile.frame, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(f.profile.name, overflow: TextOverflow.ellipsis, style: display(23)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ModePicker(last.mode, (m) => Navigator.pop(x, m)),
+      ],
+    ),
+  );
+  if (m == null || !context.mounted || !await needOnline(context) || !context.mounted) return;
+  final cfg = RulesConfig.preset(m, botLevel: last.botLevel);
+  await openRoom(context, () async {
+    final s = await GameSession.createOnline(cfg);
+    final e = await app.cloud.invite(uid, s.client.code, cfg.game);
+    if (e == null) s.invited.add(uid);
+    toast(e == null ? tr('Invitation envoyée', 'Invitation sent') : errText(e), color: e == null ? C.panel2 : C.red);
+    return s;
+  });
+}
+
 Future<void> joinRoom(BuildContext context, String code) async {
   if (!await needOnline(context) || !context.mounted) return;
   await openRoom(context, () => GameSession.joinOnline(code));

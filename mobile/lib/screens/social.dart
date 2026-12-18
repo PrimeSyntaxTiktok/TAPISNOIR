@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app.dart';
 import '../core/cloud.dart';
-import '../core/session.dart';
 import '../core/updater.dart';
 import '../game/parts.dart';
 import '../ui/art.dart';
@@ -143,7 +142,11 @@ class FriendLine extends StatelessWidget {
     subColor: statusColor(f.status),
     grey: f.status == 'off',
     onTap: () => go(context, PlayerScreen(f.profile.uid, f.profile.name)),
-    trailing: [IconBtn(Icons.chat_rounded, () => go(context, ThreadScreen(f.profile.uid, f.profile.name)), label: 'Message', badge: f.unread > 0 ? 1 : 0, size: 42)],
+    trailing: [
+      IconBtn(Icons.sports_esports_rounded, () => inviteFriend(context, f), label: tr('Inviter', 'Invite'), color: C.violet, size: 42),
+      const SizedBox(width: 6),
+      IconBtn(Icons.chat_rounded, () => go(context, ThreadScreen(f.profile.uid, f.profile.name)), label: 'Message', badge: f.unread > 0 ? 1 : 0, size: 42),
+    ],
   );
 }
 
@@ -323,10 +326,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       if (friend != null) ...[
                         Btn('Message', () => go(context, ThreadScreen(p.uid, p.name)), icon: Icons.chat_rounded),
                         const SizedBox(height: 8),
-                        if (session?.online ?? false) ...[
-                          Btn(tr('Inviter', 'Invite'), () async => _result(await c.invite(p.uid, session!.client.code), tr('Invitation envoyée', 'Invitation sent')), color: C.violet),
-                          const SizedBox(height: 8),
-                        ],
+                        Btn(tr('Inviter à jouer', 'Invite to play'), () => inviteFriend(context, friend), icon: Icons.sports_esports_rounded, color: C.violet),
+                        const SizedBox(height: 8),
                         Btn(tr('Retirer des amis', 'Remove friend'), () async {
                           if (await confirm(context, tr('Retirer ${p.name} ?', 'Remove ${p.name}?'), tr('Retirer', 'Remove'))) _result(await c.unfriend(p.uid), tr('Retiré', 'Removed'));
                         }, color: C.panel2),

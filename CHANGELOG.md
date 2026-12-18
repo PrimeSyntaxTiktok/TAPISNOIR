@@ -1,5 +1,8 @@
 # Historique
 
+## 2.3.0
+- Inviter ses amis directement : depuis le salon, la liste d’amis ou la fiche d’un ami, avec choix du jeu.
+
 ## 2.2.1
 - Notifications appli fermée sur Android, Windows et navigateur : ton tour, invitation, partie publique d’un ami, demande d’ami.
 
