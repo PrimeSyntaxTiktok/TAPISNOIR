@@ -56,6 +56,7 @@ class _CardChaosState extends State<CardChaos> {
         if (!app.ready) return;
         audio.pause();
         session?.pause();
+        session?.away(true);
         app.saveNow();
         // Sur PC, changer d'onglet ou de fenêtre ne met pas hors ligne.
         if (!Native.pc) app.cloud.pause();
@@ -66,6 +67,7 @@ class _CardChaosState extends State<CardChaos> {
         app.profile.refreshPeriods(DateTime.now());
         app.cloud.resume();
         session?.onlineLink?.wake();
+        session?.away(false);
       },
     );
   }

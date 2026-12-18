@@ -110,6 +110,9 @@ class RoomClient {
   void send(Map<String, dynamic> m) => link.send({...m, 'id': '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_rng.nextInt(1 << 30).toRadixString(36)}'});
   void act(Map<String, dynamic> a) => send({'t': 'act', 'a': a});
 
+  /// L'application passe en arrière-plan, ou revient.
+  void setAway(bool v) => send({'t': 'away', 'v': v});
+
   /// Temps restant pour l'action en cours, corrigé de l'âge du message.
   int leftMs() => view == null ? 0 : view!.leftMs - DateTime.now().difference(viewAt).inMilliseconds;
 

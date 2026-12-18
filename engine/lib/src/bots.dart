@@ -11,6 +11,7 @@ import 'rules.dart';
 import 'state.dart';
 
 part 'games/bots_games.dart';
+part 'games/bots_new.dart';
 
 /// Informations publiques nécessaires à une décision de tour.
 class _Sight {

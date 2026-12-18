@@ -60,6 +60,8 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
+    // Notifications quand l'application est fermée.
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
 }
 
 flutter {

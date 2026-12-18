@@ -16,6 +16,10 @@ class TableGeo {
       _horses(w, h);
       return;
     }
+    if (game == Game.puissance4) {
+      _grid(w, h);
+      return;
+    }
     cardW = wide ? (h * .165).clamp(48.0, 150.0) : min(w * .205, h * .118).clamp(56.0, 104.0);
     final cardH = cardW / kCardRatio;
     final handH = cardH + 24;
@@ -49,8 +53,22 @@ class TableGeo {
     final freeTop = table.top + seatSize.height + 4, free = table.bottom - freeTop;
     final side = !wide && others < 3 ? table.width / 3.1 : (table.width - 2 * seatSize.width) / 2.5;
     final solo = !hasDeck, pw = min(min(cardW * (wide ? 1.12 : 1.45), free * .62 * kCardRatio), side);
-    pileW = solo ? min(pw * 1.12, side * 1.2) : pw;
+    pileW = game == Game.rami
+        ? min(pw * .82, free * .3 * kCardRatio)
+        : solo
+        ? min(pw * 1.12, side * 1.2)
+        : pw;
     final c = Offset(table.center.dx, freeTop + free * .46);
+    if (game == Game.rami) {
+      // Rami : pioche et défausse en haut, les combinaisons posées dessous.
+      final rw = pileW, rc = Offset(table.center.dx, freeTop + rw / kCardRatio / 2 + 2);
+      pile = Rect.fromCenter(center: rc + Offset(rw * .62, 0), width: rw, height: rw / kCardRatio);
+      deck = Rect.fromCenter(center: rc - Offset(rw * .62, 0), width: rw, height: rw / kCardRatio);
+      final mx = wide ? seatSize.width * 1.1 : (others < 3 ? 6.0 : seatSize.width * .95);
+      melds = Rect.fromLTRB(table.left + mx, pile.bottom + 10, table.right - mx, table.bottom - 26);
+      board = Rect.zero;
+      return;
+    }
     pile = Rect.fromCenter(center: c + Offset(solo ? 0 : pileW * .5, 0), width: pileW, height: pileW / kCardRatio);
     board = Rect.zero;
     final dw = pileW * .74;
@@ -84,6 +102,36 @@ class TableGeo {
     meBox = me < 0 ? Rect.zero : Rect.fromCenter(center: stableOf(me).center, width: 62 * scale + 8, height: 68 * scale + 8);
   }
 
+  /// 4 en ligne : la grille au centre, l'adversaire au-dessus.
+  void _grid(double w, double h) {
+    final base = size.height - bottom;
+    cardW = 60;
+    if (wide) {
+      meBox = Rect.fromLTWH(left + 8, base - 84, 70, 76);
+      actions = Rect.fromLTRB(size.width - right - 200, base - 70, size.width - right - 6, base - 6);
+      table = Rect.fromLTRB(left + 4, top + 4, size.width - right - 4, base - 4);
+      scale = (table.height / 420).clamp(.62, 1.4);
+    } else {
+      meBox = Rect.fromLTWH(left + 8, base - 76, 62, 68);
+      actions = Rect.fromLTRB(left + 80, base - 60, size.width - right - 10, base - 8);
+      table = Rect.fromLTRB(left + 4, top + 56, size.width - right - 4, base - 84);
+      scale = min(w / 330, table.height / 300).clamp(.7, 1.5);
+    }
+    hand = actions;
+    sort = Rect.fromLTWH(size.width - right - 102, top + 6, 42, 42);
+    seatSize = Size(80, 80) * scale;
+    final up = Rect.fromCenter(center: Offset(table.center.dx, table.top + seatSize.height / 2), width: seatSize.width, height: seatSize.height);
+    seatRects = [
+      for (var i = 0; i < seats; i++)
+        if (i == me || me < 0 && i == 0) meBox else up,
+    ];
+    final room = Rect.fromLTRB(table.left + (wide ? 6 : 20), table.top + seatSize.height + 6, table.right - (wide ? 6 : 20), table.bottom - (wide ? 6 : 24));
+    final u = min(room.width / p4Cols, room.height / (p4Rows + 1)).clamp(8.0, wide ? 96.0 : 70.0);
+    board = Rect.fromLTWH(room.center.dx - u * p4Cols / 2, room.top + u + (room.height - u * (p4Rows + 1)) / 2, u * p4Cols, u * p4Rows);
+    pile = deck = Rect.fromCenter(center: board.center, width: 1, height: 1);
+    pileW = 1;
+  }
+
   /// Coin du plateau vu par ce joueur : il a toujours son écurie en bas à gauche.
   int cornerOf(int seat) => (horseCorner(seat, seats) - (me < 0 ? 2 : horseCorner(me, seats)) + 2) % 4;
 
@@ -93,11 +141,14 @@ class TableGeo {
     return Rect.fromLTWH(board.left + (d == 0 || d == 1 ? 9 : 0) * u, board.top + (d == 1 || d == 2 ? 9 : 0) * u, 6 * u, 6 * u);
   }
 
-  bool get hasDeck => game == Game.quinze || game == Game.huit || game == Game.chaos;
+  bool get hasDeck => game == Game.quinze || game == Game.huit || game == Game.chaos || game == Game.rami;
 
   final Size size;
   final Game game;
   late final Rect board;
+
+  /// Rami : zone des combinaisons posées.
+  Rect melds = Rect.zero;
   final int seats, me;
   final double top, bottom, left, right;
   late final bool wide;
@@ -106,7 +157,7 @@ class TableGeo {
   late final Rect hand, actions, meBox, sort, table, pile, deck;
   late final List<Rect> seatRects;
 
-  Offset seatCenter(int seat) => seat == me && game != Game.chevaux ? Offset(hand.center.dx, hand.center.dy) : seatRects[seat].center;
+  Offset seatCenter(int seat) => seat == me && game != Game.chevaux && game != Game.puissance4 ? Offset(hand.center.dx, hand.center.dy) : seatRects[seat].center;
 
   // Places dans le sens horaire, en partant du voisin de gauche.
   static const List<List<(double, double)>> _tall = [
@@ -166,7 +217,14 @@ Set<int> nextSelection(GameView v, Set<int> sel, GameCard c) {
     final cap = give > 1 ? give : 4;
     return {...sel.skip(max(0, sel.length - cap + 1)), c.id};
   }
-  if (v.game == Game.quinze || v.game == Game.huit) return {c.id};
+  if (v.game == Game.quinze) {
+    // Même chiffre : les cartes s'ajoutent, la dernière touchée finit sur le dessus.
+    final same = c.special == null && c.pip == null && v.hand.where((x) => sel.contains(x.id)).every((x) => x.special == null && x.pip == null && x.value == c.value);
+    return same ? {...sel, c.id} : {c.id};
+  }
+  if (v.game == Game.huit || v.game == Game.belote || v.game == Game.dame) return {c.id};
+  // Rami : choix libre, pour former une combinaison.
+  if (v.game == Game.rami) return {...sel, c.id};
   if (c.isPower || v.mustExchange || v.config.maxCombo < 2) return {c.id};
   final size = v.table.size;
   if (size > 1) {

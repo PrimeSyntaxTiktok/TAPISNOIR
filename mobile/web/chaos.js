@@ -42,8 +42,39 @@
     });
   }
 
+  function script(src) {
+    return new Promise(function (ok, ko) {
+      if (document.querySelector('script[src="' + src + '"]')) return ok();
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = ok;
+      s.onerror = ko;
+      document.head.appendChild(s);
+    });
+  }
+
+  /* Jeton de notification du navigateur (Firebase Cloud Messaging), ou chaîne vide. */
+  function pushToken(vapid) {
+    if (desk || !vapid || !window.firebase || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve('');
+    return script('vendor/firebase-messaging-compat.js').then(function () {
+      var app = firebase.apps.filter(function (a) { return a.name === 'PUSH'; })[0] || firebase.initializeApp({
+        apiKey: 'AIzaSyD39GIbGoaZepVfNB1Qj33VLus_x-hR5Jg',
+        projectId: 'budget-master-pro-27c23',
+        messagingSenderId: '625395489880',
+        appId: '1:625395489880:web:14d8a071d7573d93dafe2d'
+      }, 'PUSH');
+      // Portée à part : le service worker de Flutter garde la racine.
+      return navigator.serviceWorker.register('firebase-messaging-sw.js', { scope: './push/' }).then(function (reg) {
+        return app.messaging().getToken({ vapidKey: vapid, serviceWorkerRegistration: reg });
+      });
+    }).then(function (t) { return t || ''; }, function () { return ''; });
+  }
+
   window.chaos = {
     pc: !!desk || !touch,
+    pushToken: pushToken,
+    /* Application Windows : rester dans la zone de notification à la fermeture, et démarrer avec Windows. */
+    background: function (on) { if (desk && desk.background) desk.background(!!on); },
     desktop: !!desk,
     ogg: !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'),
     /* Réponse : « +jeton » ou « -code d'erreur ». */
@@ -69,7 +100,7 @@
       if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
       try {
         var n = new Notification(title, { body: body, icon: 'icone-192.png' });
-        n.onclick = function () { window.focus(); n.close(); };
+        n.onclick = function () { if (desk && desk.show) desk.show(); else window.focus(); n.close(); };
       } catch (e) { /* Chrome Android : réservé aux applications */ }
     },
     /* Mises à jour de l'application Windows. */

@@ -27,6 +27,8 @@ import 'geo.dart';
 import 'parts.dart';
 import 'results.dart';
 
+part 'tables.dart';
+
 class _Banner {
   const _Banner(this.text, this.color, {this.sub, this.paint, this.big = false});
   final String text;
@@ -72,6 +74,8 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   int _heap = 0, _rolls = 0, _face = 0;
   List<List<GameCard?>> _fronts = [];
   List<List<int>> _horses = [];
+  List<List<GameCard>> _staged = [];
+  int? _col;
   int _chatSeen = 0, _unread = 0, _shake = 0, _tickAt = -1;
   bool _running = false, _menuOpen = false, _leaving = false, _celebrated = false;
   late final Timer _clock;
@@ -220,7 +224,14 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       : 1;
   Future<void> _wait(int ms) => Future<void>.delayed(Duration(milliseconds: (ms * _pace).round()));
 
+  void _set(VoidCallback f) => setState(f);
+
   void _onEvents(List<GameEvent> e, GameView v) {
+    if (c.isHost && session?.kind == SessionKind.online) {
+      for (final t in e) {
+        if (t.type == 'turn') app.cloud.push.turn(c, v, t.player);
+      }
+    }
     _queue.add((e, v));
     if (!_running) unawaited(_run());
   }
@@ -273,6 +284,12 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       final ids = v.hand.map((c) => c.id).toSet();
       _sel = v.myTurn || v.mustExchange || _sel.length == 1 || v.game == Game.menteur ? _sel.intersection(ids) : {};
       if (!v.myTurn) _targeting = _asking = null;
+      _staged = v.myTurn && v.drew
+          ? [
+              for (final m in _staged)
+                if (m.every((x) => ids.contains(x.id))) m,
+            ]
+          : [];
     });
   }
 
@@ -313,6 +330,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     for (final e in events) {
       if (!mounted) return;
       final g = _geo!, size = g.size, p = e.player, t = e.target, pile = g.pile.center;
+      if (_newGames.contains(next.game) && await _newEvent(e, next, commit)) continue;
       switch (e.type) {
         case 'deal':
           _pile = [];
@@ -849,16 +867,14 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   bool get _canAct => !_running && _sent == null && !s.paused && _v == c.view;
 
-  List<GameCard> get _selected => [
-    for (final x in _v!.hand)
-      if (_sel.contains(x.id)) x,
-  ];
+  List<GameCard> get _selected => [for (final id in _sel) ?_v!.hand.where((x) => x.id == id).firstOrNull];
 
   void _tapCard(GameCard x) {
     final v = _v!;
     audio
       ..play('select')
       ..buzz(0);
+    if (v.game == Game.rami && _unstage(x)) return;
     setState(() {
       _targeting = null;
       _sel = nextSelection(v, _sel, x);
@@ -875,6 +891,11 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       if (v.claim > 0) return _emitPlay(l, null);
       setState(() => _asking = l);
       return;
+    }
+    if (_newGames.contains(v.game)) {
+      if (l.length != 1) return;
+      if (!v.plays.any((m) => m.any((x) => x.id == l.first.id))) return _fail(v.game == Game.rami ? 'mustDraw' : 'notPlayable');
+      return _emitPlay(l, null);
     }
     final e = checkPlay(v.table, l);
     if (e != null) return _fail(e);
@@ -959,6 +980,11 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     // Touche physique : sur un clavier français, les chiffres demandent Maj.
     final k = e.logicalKey, hand = _hand, n = _digits.indexOf(e.physicalKey), right = k == LogicalKeyboardKey.arrowRight;
     final enter = k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter, space = k == LogicalKeyboardKey.space;
+    if (v.game == Game.puissance4) {
+      if (!_canAct || !v.myTurn || n < 0 || n >= p4Cols) return false;
+      _do({'a': 'drop', 'k': n, 'tn': v.turnNo});
+      return true;
+    }
     if (v.game == Game.chevaux || v.game == Game.bataille) {
       if (!_canAct || !v.myTurn) return false;
       if (n >= 0 && n < 4 && v.die > 0) {
@@ -1020,7 +1046,12 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void _doubt() => _do({'a': 'doubt', 'v': _v!.sizes.length});
 
   bool _canCall(GameView v) =>
-      v.config.lastCardRule && v.myTurn && !v.preCalled && (v.game == Game.chaos ? v.hand.length >= 2 && v.hand.length <= 3 : (v.game == Game.quinze || v.game == Game.huit) && v.hand.length == 2);
+      v.config.lastCardRule &&
+      v.myTurn &&
+      !v.preCalled &&
+      (v.game == Game.chaos
+          ? v.hand.length >= 2 && v.hand.length <= 3
+          : (v.game == Game.huit && v.hand.length == 2 || v.game == Game.quinze && (v.hand.length == 2 || _sel.length > 1 && v.hand.length - _sel.length == 1)));
 
   Future<void> _menu() async {
     if (_menuOpen) return;
@@ -1133,18 +1164,20 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        if (g.hasDeck)
+        if (g.hasDeck && v.game != Game.rami)
           Positioned.fromRect(
             rect: g.table,
             child: CustomPaint(painter: _Direction(_spin, g.pile.center - g.table.topLeft - Offset(g.pileW * .57, 0), g.pileW * 1.42, v.direction, _flow(v))),
           ),
         if (v.game == Game.chevaux) ..._board(g, v),
+        if (v.game == Game.puissance4) ..._p4Board(g, v),
         _topBar(g, v),
         if (g.hasDeck) _deck(g, v),
         ...switch (v.game) {
           Game.menteur => _heapCards(g, v),
-          Game.bataille => _frontCards(g, v),
-          Game.chevaux => const <Widget>[],
+          Game.bataille || Game.belote || Game.dame => [if (v.game == Game.belote) ..._pileCards(g), ..._frontCards(g, v)],
+          Game.rami => _ramiTable(g, v),
+          Game.chevaux || Game.puissance4 => const <Widget>[],
           _ => _pileCards(g),
         },
         _status(g, v),
@@ -1176,6 +1209,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           switch (v.game) {
             Game.bataille => _myDeck(g, v),
             Game.chevaux => _dieBox(g, v),
+            Game.puissance4 => const SizedBox(),
             _ => _handView(g, v),
           },
           Positioned.fromRect(rect: g.actions, child: _actions(g, v)),
@@ -1365,7 +1399,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         for (final (i, x) in _pile[_pile.length - 2].indexed) at(x, i, _pile[_pile.length - 2].length, dim: 1),
       if (_pile.isNotEmpty)
         for (final (i, x) in _pile.last.indexed) at(x, i, _pile.last.length),
-      if (_pile.isEmpty)
+      if (_pile.isEmpty && _v!.game != Game.belote)
         Positioned.fromRect(
           rect: g.pile,
           child: Container(
@@ -1383,7 +1417,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final n = _pile.isEmpty ? 0 : _pile.last.length;
     final real = v.game != Game.chaos;
     final chips = [
-      if (n > 1 && v.game != Game.menteur) ([tr('PAIRE', 'PAIR'), tr('BRELAN', 'TRIPLE'), tr('CARRÉ', 'QUAD')][n - 2], C.gold),
+      if (n > 1 && v.game != Game.menteur && !_newGames.contains(v.game)) ([tr('PAIRE', 'PAIR'), tr('BRELAN', 'TRIPLE'), tr('CARRÉ', 'QUAD')][n - 2], C.gold),
       if (v.debt > 0) ('+${v.debt}', C.red),
       if (v.asked >= 0) (v.game == Game.huit ? pipName(Pip.values[v.asked]).toUpperCase() : suitName(Suit.values[v.asked]).toUpperCase(), _askedColor(v.game, v.asked)),
       if (v.game == Game.menteur && v.claim > 0) (rankName(v.claim, many: true).toUpperCase(), const Color(0xFFB98CFF)),
@@ -1394,8 +1428,15 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       if (v.silence > 0) ('${eventName(ChaosEvent.silence)} ${v.silence}', const Color(0xFF7F90B8)),
       if (v.rush > 0) ('${eventName(ChaosEvent.rush)} ${v.rush}', const Color(0xFFFF8A1F)),
       if (v.doublePower) ('×2', const Color(0xFFFF7A2E)),
+      ..._newChips(v),
     ];
-    final top = v.game == Game.chevaux ? g.board.bottom + 4 : g.pile.bottom + (v.game == Game.menteur ? 22 : 12);
+    final top = v.game == Game.chevaux || v.game == Game.puissance4
+        ? g.board.bottom + 4
+        : v.game == Game.rami
+        ? g.melds.bottom + 4
+        : _isTrick
+        ? g.pile.bottom + g.pileW * .55
+        : g.pile.bottom + (v.game == Game.menteur ? 22 : 12);
     return Positioned(
       left: g.table.left,
       right: g.size.width - g.table.right,
@@ -1444,7 +1485,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ),
           if (p.rank > 0 || p.lastRank > 0 && v.config.hierarchy)
             Positioned(top: -14, left: -2, child: PaintBox(26, (c, r) => paintTitle(c, r, titleOf(v.config, p.rank > 0 ? p.rank : p.lastRank, v.players.length)), id: 'me${p.rank}${p.lastRank}')),
-          if (v.game != Game.chevaux)
+          if (v.game != Game.chevaux && v.game != Game.puissance4)
             Positioned(
               bottom: 2,
               child: Container(
@@ -1547,7 +1588,9 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             width: g.cardW,
                             attack: v.config.attackCount,
                             dim: assist && v.myTurn && !playable.contains(hand[i].id),
-                            glow: _sel.contains(hand[i].id)
+                            glow: _stagedIds.contains(hand[i].id)
+                                ? C.gold
+                                : _sel.contains(hand[i].id)
                                 ? C.white
                                 : assist && v.myTurn && playable.contains(hand[i].id)
                                 ? const Color(0xFF6FE0FF)
@@ -1593,6 +1636,8 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       l = [Btn(tr('Annuler', 'Cancel'), () => setState(() => _targeting = null), color: C.panel2)];
     } else if (v.mustExchange) {
       l = [Btn('${tr('DONNER', 'GIVE')} ${_sel.length}/$_giveCount', _sel.length == _giveCount ? _give : null, color: C.gold)];
+    } else if (_newActions(g, v) case final n?) {
+      l = n;
     } else if (v.game == Game.bataille) {
       l = [
         Btn(tr('RETOURNER', 'FLIP'), ok && v.myTurn ? () => _do({'a': 'flip'}) : null, color: C.blue),

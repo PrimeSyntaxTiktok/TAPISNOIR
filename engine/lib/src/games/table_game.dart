@@ -59,6 +59,17 @@ abstract class TableGame extends GameEngine {
     _close();
   }
 
+  /// Classe les sièges d'après [score] (plus petit = mieux) et termine la manche.
+  void _rankBy(int Function(int) score) {
+    final order = List.generate(state.players.length, (i) => i)
+      ..sort((a, b) {
+        final r = score(a).compareTo(score(b));
+        return r != 0 ? r : a.compareTo(b);
+      });
+    order.forEach(_win);
+    _close();
+  }
+
   /// Distribue toutes les cartes [pool], une par une.
   void _dealAll(List<GameCard> pool) {
     final n = state.players.length, each = (pool.length / n).ceil();
@@ -71,7 +82,7 @@ abstract class TableGame extends GameEngine {
 
   /// Cartes de la main désignées par leurs codes, ou `null`.
   List<GameCard>? _pick(int p, dynamic raw) {
-    if (raw is! List || raw.isEmpty || raw.length > 4 || raw.toSet().length != raw.length) return null;
+    if (raw is! List || raw.isEmpty || raw.length > 8 || raw.toSet().length != raw.length) return null;
     final cards = <GameCard>[];
     for (final r in raw) {
       final i = state.players[p].hand.indexWhere((c) => c.code == r);

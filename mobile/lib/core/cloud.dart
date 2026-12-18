@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 
 import 'app.dart';
 import 'native.dart';
+import 'push.dart';
 
 /// Identifiants publics du projet Firebase (ils ne donnent aucun droit : tout passe par les règles).
 const FirebaseConfig _prod = FirebaseConfig(
@@ -57,6 +58,7 @@ class Friend {
 
 class Cloud extends ChangeNotifier {
   late final Firebase fb = Firebase(firebaseConfig)..onSession = (_) => _saveSession();
+  late final Push push = Push(fb);
   CloudState state = CloudState.signedOut;
   String? lastError;
   Map<String, dynamic> config = {};
@@ -361,8 +363,19 @@ class Cloud extends ChangeNotifier {
       unawaited(_beat());
       unawaited(_refreshPresence());
     });
+    if (Native.desktop) {
+      // Application Windows : tours et parties publiques, déposés par le serveur de notifications.
+      _watch('inbox/$uid', (v) {
+        for (final e in _map(v).entries) {
+          final m = e.value is Map ? e.value as Map : const {};
+          if (m['k'] == 'turn' || m['k'] == 'public') _notify('x${e.key}', '${m['ti'] ?? ''}', '${m['b'] ?? ''}');
+          unawaited(fb.remove('inbox/$uid/${e.key}').catchError((Object _) => null));
+        }
+      });
+    }
     _set(CloudState.ready);
     unawaited(_beat());
+    unawaited(push.register());
     pushProfileSoon();
   }
 
@@ -473,7 +486,7 @@ class Cloud extends ChangeNotifier {
       for (final f in friends.keys) ...{'friends/$uid/$f': null, 'friends/$f/$uid': null},
       for (final r in requests.keys) 'requests/$uid/$r': null,
       for (final b in ['all', 'rating', weekKey(now), monthKey(now), seasonKey(now)]) 'boards/$b/$uid': null,
-      'blocks/$uid': null, 'private/$uid': null, 'presence/$uid': null, 'clock/$uid': null, 'users/$uid': null, //
+      'blocks/$uid': null, 'push/$uid': null, 'inbox/$uid': null, 'private/$uid': null, 'presence/$uid': null, 'clock/$uid': null, 'users/$uid': null, //
       if (cloudName.isNotEmpty) 'names/${cloudName.toLowerCase()}': null,
     });
   }
@@ -491,7 +504,10 @@ class Cloud extends ChangeNotifier {
     }
   }
 
-  void signOut() => fb.signOut();
+  Future<void> signOut() async {
+    await push.unregister();
+    fb.signOut();
+  }
 
   // ------------------------------------------------------------ Amis
 
@@ -543,7 +559,10 @@ class Cloud extends ChangeNotifier {
     }
   }
 
-  Future<String?> request(String uid) => _try(() => fb.put('requests/$uid/${fb.uid}', {'n': cloudName, 'at': Firebase.timestamp}));
+  Future<String?> request(String uid) => _try(() async {
+    await fb.put('requests/$uid/${fb.uid}', {'n': cloudName, 'at': Firebase.timestamp});
+    unawaited(push.send('friend', to: uid));
+  });
   Future<String?> accept(String uid) => _try(() async {
     final now = fb.serverNow;
     await fb.update('', {'friends/${fb.uid}/$uid': now, 'friends/$uid/${fb.uid}': now, 'requests/${fb.uid}/$uid': null});
@@ -560,7 +579,10 @@ class Cloud extends ChangeNotifier {
       'why': why.substring(0, min(300, why.length)), 'at': Firebase.timestamp,
     }),
   );
-  Future<String?> invite(String uid, String code) => _try(() => fb.put('invites/$uid/${fb.uid}', {'c': code, 'n': cloudName, 'at': Firebase.timestamp}));
+  Future<String?> invite(String uid, String code, [Game? game]) => _try(() async {
+    await fb.put('invites/$uid/${fb.uid}', {'c': code, 'n': cloudName, 'at': Firebase.timestamp});
+    unawaited(push.send('invite', to: uid, code: code, game: game));
+  });
   Future<void> dropInvite(String from) async => _try(() => fb.remove('invites/${fb.uid}/$from'));
 
   String pairWith(String uid) => ([fb.uid, uid]..sort()).join('_');

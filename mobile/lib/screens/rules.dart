@@ -86,7 +86,13 @@ class _RulesScreenState extends State<RulesScreen> {
     );
     final facts = switch (c.game) {
       Game.chevaux => [('${c.seats}', tr('joueurs', 'players')), ('${c.handSize}', tr('chevaux', 'horses')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
-      Game.bataille || Game.president || Game.menteur => [('${c.seats}', tr('joueurs', 'players')), ('${c.deckSize}', tr('cartes', 'cards')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      Game.puissance4 => [('2', tr('joueurs', 'players')), ('${c.rounds}', tr('manches', 'rounds')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      Game.bataille ||
+      Game.president ||
+      Game.menteur ||
+      Game.belote ||
+      Game.dame ||
+      Game.rami => [('${c.seats}', tr('joueurs', 'players')), ('${c.deckSize}', tr('cartes', 'cards')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
       _ => [('${c.handSize}', tr('cartes', 'cards')), ('${c.deckSize}', tr('au paquet', 'in deck')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
     };
     final List<Widget> body2 = switch (c.game) {
@@ -94,7 +100,8 @@ class _RulesScreenState extends State<RulesScreen> {
         Section(tr('POSER', 'PLAYING')),
         line(tr('Même couleur', 'Same color'), [q(Suit.red, 7)], [q(Suit.red, 2)]),
         line(tr('Même chiffre', 'Same number'), [q(Suit.red, 7)], [q(Suit.blue, 7)]),
-        line(tr('+2 : le suivant pioche 2', '+2: next player draws 2'), [plus(2, Suit.green)]),
+        line(tr('Tous tes mêmes chiffres d’un coup, toutes couleurs', 'All your same numbers at once, any color'), [q(Suit.green, 7)], [q(Suit.red, 7), q(Suit.blue, 7), q(Suit.yellow, 7)]),
+        line(tr('+2 : le suivant pioche 2, puis peut jouer', '+2: next player draws 2, then may play'), [plus(2, Suit.green)]),
         line(tr('+4, +6, +8, +15 : se posent sur tout, tu choisis la couleur', '+4, +6, +8, +15: play on anything, you pick the color'), [plus(4), plus(6), plus(8), plus(15)]),
         line(tr('Passe ton tour, sens inverse, joker', 'Skip, reverse, wild'), [
           GameCard.special(0, Special.skip, suit: Suit.blue),
@@ -106,6 +113,7 @@ class _RulesScreenState extends State<RulesScreen> {
           if (h.contains(HouseRule.stack))
             tr('Un + se renvoie seulement avec le même + : +2 sur +2, +4 sur +4. Jamais de +2 sur +4 ni de +4 sur +2.', 'A + only answers the same +: +2 on +2, +4 on +4. Never +2 on +4 or +4 on +2.'),
           if (!h.contains(HouseRule.stack)) tr('Un + ne se renvoie pas : on pioche.', 'A + cannot be passed on: you draw.'),
+          tr('Après avoir pioché un +2, tu peux jouer. Après un +4, +6, +8 ou +15, ton tour est perdu.', 'After drawing a +2 you may play. After a +4, +6, +8 or +15 you lose your turn.'),
           if (h.contains(HouseRule.blackLoses))
             tr(
               'Finir sur une carte noire (+4, +6, +8, +15, joker) : perdu d’office. La partie continue pour les autres.',
@@ -186,6 +194,61 @@ class _RulesScreenState extends State<RulesScreen> {
           tr('Après un tour complet, le cheval monte l’escalier de 1 à 6 vers le centre.', 'After a full lap, the horse climbs the stairs from 1 to 6 to the center.'),
           if (h.contains(HouseRule.exactHome)) tr('Il faut le chiffre exact pour entrer au centre.', 'You need the exact number to reach the center.'),
           tr('Le premier avec tous ses chevaux au centre gagne.', 'First with all horses in the center wins.'),
+        ]),
+      ],
+      Game.belote => [
+        Section(tr('ENCHÈRES', 'BIDDING')),
+        line(tr('La carte retournée propose l’atout : prends ou passe', 'The upturned card offers trumps: take or pass'), [f(Pip.heart, 10)]),
+        points([
+          tr('Deux contre deux, partenaire en face. 32 cartes, 5 chacun.', 'Two against two, partner opposite. 32 cards, 5 each.'),
+          tr('Personne ne prend : second tour, chacun peut choisir une autre couleur.', 'Nobody takes: second round, anyone may pick another suit.'),
+          tr('Le preneur ramasse la carte, tout le monde complète à 8.', 'The taker picks up the card, everyone fills up to 8.'),
+        ]),
+        Section(tr('JOUER', 'PLAYING')),
+        line(tr('À l’atout, le valet et le 9 sont les plus forts', 'In trumps, the jack and the 9 are the highest'), [f(Pip.spade, 11), f(Pip.spade, 9)]),
+        line(tr('Roi et dame d’atout : belote, rebelote, 20 points', 'King and queen of trumps: belote, rebelote, 20 points'), [f(Pip.heart, 13), f(Pip.heart, 12)]),
+        points([
+          tr('Fournis la couleur demandée. Sinon coupe à l’atout, sauf si ton partenaire tient le pli.', 'Follow suit. Otherwise trump, unless your partner holds the trick.'),
+          tr('À l’atout, monte toujours si tu peux.', 'In trumps, always go higher if you can.'),
+          tr(
+            '162 points par donne, 10 de der. Le preneur doit en faire plus que les autres, sinon dedans.',
+            '162 points per hand, 10 for the last trick. The taker must score more than the others, or is set.',
+          ),
+          tr('Tous les plis : capot, 252 points. Première équipe à 501.', 'All the tricks: capot, 252 points. First team to 501.'),
+        ]),
+      ],
+      Game.dame => [
+        Section(tr('ÉCHANGE', 'PASSING')),
+        points([
+          tr('Avant chaque donne, passe 3 cartes : à gauche, à droite, en face, puis on garde.', 'Before each hand, pass 3 cards: left, right, across, then keep.'),
+          tr('Le 2 de trèfle ouvre le premier pli.', 'The 2 of clubs leads the first trick.'),
+        ]),
+        Section(tr('JOUER', 'PLAYING')),
+        line(tr('Chaque cœur : 1 point. La dame de pique : 13', 'Each heart: 1 point. The queen of spades: 13'), [f(Pip.heart, 7)], [f(Pip.spade, 12)]),
+        points([
+          tr('Fournis la couleur demandée. La plus forte de la couleur emporte le pli.', 'Follow suit. The highest card of the suit takes the trick.'),
+          tr('Pas de cœur ni de dame au premier pli. On n’ouvre à cœur qu’une fois les cœurs sortis.', 'No hearts or queen on the first trick. Hearts can be led once broken.'),
+          tr('Tout ramasser : grand chelem, 26 points pour chacun des autres.', 'Take them all: shoot the moon, 26 points to everyone else.'),
+          tr('À 100 points, la partie s’arrête. Le moins de points gagne.', 'At 100 points, the game ends. Fewest points wins.'),
+        ]),
+      ],
+      Game.rami => [
+        Section(tr('JOUER', 'PLAYING')),
+        line(tr('Suite : 3 cartes ou plus de la même couleur', 'Run: 3 or more cards of the same suit'), [f(Pip.club, 7), f(Pip.club, 8), f(Pip.club, 9)]),
+        line(tr('Brelan ou carré : même valeur, couleurs différentes', 'Set: same rank, different suits'), [f(Pip.heart, 12), f(Pip.spade, 12), f(Pip.diamond, 12)]),
+        points([
+          tr('Pioche ou prends la défausse, pose si tu peux, puis jette une carte.', 'Draw or take the discard, meld if you can, then discard one card.'),
+          tr('Première pose : 51 points au moins. Ensuite, complète aussi les combinaisons de la table.', 'First meld: 51 points at least. Then, also lay off on the table’s melds.'),
+          tr('Le joker remplace n’importe quelle carte.', 'The joker stands for any card.'),
+          tr('Le premier à vider sa main gagne. Les autres comptent leurs cartes.', 'First to empty their hand wins. The others count their cards.'),
+        ]),
+      ],
+      Game.puissance4 => [
+        Section(tr('JOUER', 'PLAYING')),
+        points([
+          tr('Choisis une colonne : le jeton tombe tout en bas.', 'Pick a column: the disc drops to the bottom.'),
+          tr('Quatre jetons alignés, en ligne, en colonne ou en diagonale : manche gagnée.', 'Four discs in a row, column or diagonal: round won.'),
+          tr('Le perdant commence la manche suivante.', 'The loser starts the next round.'),
         ]),
       ],
       Game.chaos => const [],

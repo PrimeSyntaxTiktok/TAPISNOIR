@@ -1,5 +1,11 @@
 # Historique
 
+## 2.2.0
+- Quatre nouveaux jeux : Belote, Dame de pique, Rami, 4 en ligne.
+- +15 : plusieurs cartes du même chiffre d’un coup ; on rejoue après avoir pioché un +2.
+- Windows : reste dans la zone de notification à la fermeture.
+- Préparation des notifications appli fermée (tour, invitation, partie publique, demande d’ami).
+
 ## 2.1.0
 - Page Jouer : tous les jeux, recherche d’hôte ou de code, rapide / classée / créer / rejoindre par jeu.
 - Plus de 100 nouveaux objets de style, raretés, offres du jour.

@@ -90,6 +90,11 @@ class GameSession extends ChangeNotifier {
   }
 
   /// Hors ligne, la pause arrête vraiment l'arbitre et les bots.
+  /// Application en arrière-plan : l'hôte pourra prévenir ce joueur quand vient son tour.
+  void away(bool v) {
+    if (kind != SessionKind.offline) client.setAway(v);
+  }
+
   void pause() {
     if (kind != SessionKind.offline || paused || _snap == null) return;
     _saveOffline(force: true);
@@ -136,6 +141,7 @@ class GameSession extends ChangeNotifier {
     final s = GameSession._(SessionKind.online, RoomClient(l, app.card));
     // L'hôte est en ligne dès la création ; la présentation part quand le flux s'ouvre.
     await s._waitJoined();
+    if (isPublic) unawaited(Future.delayed(const Duration(seconds: 2), () => app.cloud.push.send('public', code: s.client.code, game: c.game)));
     return s;
   }
 

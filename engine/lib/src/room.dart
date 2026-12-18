@@ -14,7 +14,7 @@ import 'rating.dart';
 import 'state.dart';
 
 /// À incrémenter quand le format des messages devient incompatible.
-const int protocolVersion = 2;
+const int protocolVersion = 3;
 
 enum RoomStatus { lobby, playing, finished }
 
@@ -29,11 +29,14 @@ class RoomMember {
 
   /// Un bot joue temporairement à la place de ce joueur.
   bool auto = false;
+
+  /// Application en arrière-plan : son tour lui est signalé par une notification.
+  bool away = false;
   int lostAt = 0;
 
   Map<String, dynamic> toJson() => {
     'id': id, 'n': name, 'bot': isBot, 'av': avatar, 'fr': frame, 'ti': title, 'bk': back, //
-    'lv': level, 'rt': rating, 'gm': games, 'on': connected, 'sp': spectator, 'lf': left, 'au': auto, 'rd': ready,
+    'lv': level, 'rt': rating, 'gm': games, 'on': connected, 'sp': spectator, 'lf': left, 'au': auto, 'rd': ready, 'aw': away,
   };
 
   static RoomMember fromJson(Map<dynamic, dynamic> j) => RoomMember(j['id'] as String, j['n'] as String, isBot: j['bot'] as bool)
@@ -48,7 +51,8 @@ class RoomMember {
     ..spectator = j['sp'] as bool
     ..left = j['lf'] as bool
     ..auto = j['au'] as bool
-    ..ready = j['rd'] as bool;
+    ..ready = j['rd'] as bool
+    ..away = j['aw'] as bool? ?? false;
 }
 
 typedef RoomSend = void Function(String to, String channel, Map<String, dynamic> payload);
@@ -150,6 +154,10 @@ class RoomHost {
         _emotes.add([++_emoteSeq, from, '${msg['e']}'.substring(0, min(12, '${msg['e']}'.length))]);
         if (_emotes.length > 6) _emotes.removeAt(0);
         _broadcast('emote', {'l': _emotes});
+        return null;
+      case 'away':
+        m.away = msg['v'] == true;
+        _lobby();
         return null;
       case 'ready':
         m.ready = true;

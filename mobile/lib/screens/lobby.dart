@@ -132,7 +132,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     Btn(
                       tr('Inviter', 'Invite'),
                       () async {
-                        final e = await app.cloud.invite(f.profile.uid, c.code);
+                        final e = await app.cloud.invite(f.profile.uid, c.code, c.config.game);
                         toast(e == null ? tr('Invitation envoyée', 'Invitation sent') : errText(e));
                       },
                       height: 40,

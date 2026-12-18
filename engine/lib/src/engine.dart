@@ -15,6 +15,9 @@ part 'games/president.dart';
 part 'games/menteur.dart';
 part 'games/bataille.dart';
 part 'games/chevaux.dart';
+part 'games/plis.dart';
+part 'games/rami.dart';
+part 'games/puissance4.dart';
 
 class GameEngine {
   GameEngine._(this.state, this.rng);
@@ -27,6 +30,10 @@ class GameEngine {
     Game.menteur => MenteurEngine(state, rng),
     Game.bataille => BatailleEngine(state, rng),
     Game.chevaux => ChevauxEngine(state, rng),
+    Game.belote => BeloteEngine(state, rng),
+    Game.dame => DameEngine(state, rng),
+    Game.rami => RamiEngine(state, rng),
+    Game.puissance4 => Puissance4Engine(state, rng),
   };
 
   /// Nouvelle partie. En ligne, [rng] doit être `Random.secure()`.
@@ -87,6 +94,9 @@ class GameEngine {
       ..waiting = {}
       ..horses = []
       ..die = 0
+      ..scores = []
+      ..dealPts = []
+      ..info = {}
       ..roundDeadline = now + s.config.maxRoundSeconds * 1000;
     for (final p in s.players) {
       p

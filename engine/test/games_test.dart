@@ -1,4 +1,5 @@
 /// Les vrais jeux : +15, 8 américain, Président, Menteur, Bataille, Petits chevaux.
+library;
 import 'dart:convert';
 import 'dart:math';
 
@@ -84,16 +85,52 @@ void main() {
       expect(play(e, 1, 'n+4', s: blue), 'noMix');
       expect(play(e, 1, 'b1'), 'debt');
       expect(play(e, 1, 'b+2'), isNull);
-      // Le troisième n'a pas de +2 : il pioche 4 et passe son tour.
+      // Le troisième n'a pas de +2 : il pioche 4, puis peut encore jouer.
       expect(n(e, 2), 7);
-      expect(e.state.current, 0);
+      expect(e.state.current, 2);
       expect(e.state.debt, 0);
+      expect(act(e, 2, 'draw'), 'alreadyDrew');
+      expect(play(e, 2, 'b5'), isNull);
+      expect(e.state.current, 0);
 
       e = rig(GameMode.quinze, ['n+4 r1 r3', 'r+2 n+4 b1 b4', 'b5 b6 b7'], top: 'r5');
       expect(play(e, 0, 'n+4', s: red), isNull);
       expect(play(e, 1, 'r+2'), 'noMix');
       expect(play(e, 1, 'n+4', s: green), isNull);
       expect(n(e, 2), 11);
+    });
+
+    test('plusieurs fois le même chiffre, toutes couleurs, d’un coup', () {
+      final e = rig(GameMode.quinze, ['r7 b7 y7 g2 b3', 'b9 b1 y4', 'r1 r2'], top: 'g7');
+      expect(play(e, 0, 'r7 b7 y7'), isNull);
+      expect(n(e, 0), 2);
+      expect(e.state.pile.last.last.suit, Suit.yellow);
+      expect(e.state.current, 1);
+      final f = rig(GameMode.quinze, ['b7 r7 g2', 'b9', 'r1'], top: 'r3');
+      expect(play(f, 0, 'b7 r7'), isNull, reason: 'le rouge passe, il part en premier');
+      expect(f.state.pile.last.map((c) => c.suit), [Suit.red, Suit.blue]);
+      final g = rig(GameMode.quinze, ['b7 b2 g2', 'b9', 'r1'], top: 'r3');
+      expect(play(g, 0, 'b7 b2'), 'sameNumber');
+      expect(play(g, 0, 'b2 g2'), 'notPlayable');
+      final h = rig(GameMode.huit, ['s7 h7 c2', 'd9', 'h9'], top: 'd7');
+      expect(play(h, 0, 's7 h7'), 'oneCard');
+    });
+
+    test('après un +2 on peut jouer, après un +4 le tour est perdu', () {
+      var e = rig(GameMode.quinze, ['r+2 r1', 'r4 b1', 'b5 b6'], top: 'r5');
+      expect(play(e, 0, 'r+2'), isNull);
+      expect(n(e, 1), 4);
+      expect(e.state.current, 1);
+      expect(play(e, 1, 'r4'), isNull);
+      expect(e.state.current, 2);
+      e = rig(GameMode.quinze, ['r+2 r1', 'g4 y1', 'b5 b6'], top: 'r5', draw: ['g8', 'b2']);
+      expect(play(e, 0, 'r+2'), isNull);
+      expect(n(e, 1), 4);
+      expect(e.state.current, 2, reason: 'rien à jouer après le +2 : le tour passe');
+      e = rig(GameMode.quinze, ['n+4 r1', 'r4 b1', 'b5 b6'], top: 'r5');
+      expect(play(e, 0, 'n+4', s: red), isNull);
+      expect(n(e, 1), 6);
+      expect(e.state.current, 2);
     });
 
     test('+6, +8 et +15 ne se mélangent pas non plus', () {
@@ -445,7 +482,7 @@ void main() {
             continue;
           }
           now += 1500;
-          if (seed % 10 == 9 && steps % 7 == 0) {
+          if ((seed % 10 == 9 && steps % 7 == 0) || e.awaited.isEmpty) {
             e.tick(s.deadline > now ? now = s.deadline : now); // absent
           } else {
             final p = s.players[e.awaited.first];

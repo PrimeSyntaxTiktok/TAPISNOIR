@@ -71,6 +71,10 @@ abstract final class Native {
   static Future<bool> askNotifications() async => await _call<bool>('askNotifications') ?? false;
   static Future<void> notify(int id, String title, String body) => _call('notify', {'id': id, 'title': title, 'body': body});
 
+  /// Jeton Firebase Cloud Messaging de l'appareil, ou `null`.
+  static Future<String?> pushToken(String vapid) => _call<String>('pushToken');
+  static void background(bool on) {}
+
   // Navigateur et application Windows seulement.
   static Future<String> google(String lang) async => '-cancelled';
   static void onUpdate(void Function(Map<String, dynamic>) f) {}

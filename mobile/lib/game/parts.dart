@@ -127,7 +127,7 @@ class SeatView extends StatelessWidget {
               top: 3 * k,
               child: AvatarView(m?.avatar ?? 'robot', frame: m?.frame ?? 'plain', size: 50 * k, grey: !p.active || off),
             ),
-            if (p.active && view.game != Game.chevaux)
+            if (p.active && view.game != Game.chevaux && view.game != Game.puissance4)
               Positioned(
                 top: 32 * k,
                 left: 46 * k,

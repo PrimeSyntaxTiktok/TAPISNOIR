@@ -61,6 +61,9 @@ class Settings extends ChangeNotifier {
   bool get allowMessages => _g('allowMessages', true);
   bool get showOnline => _g('showOnline', true);
   bool get notifications => _g('notifications', true);
+  bool get notifyPublic => _g('notifyPublic', true);
+  bool get background => _g('background', true);
+  String get pushKey => _g('pushKey', '');
   bool get introDone => _g('introDone', false);
   bool get tutorialDone => _g('tutorialDone', false);
 

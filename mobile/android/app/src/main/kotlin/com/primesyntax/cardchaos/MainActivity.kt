@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         }
                         "askNotifications" -> askNotifications(result)
+                        "pushToken" -> pushToken(result)
                         "notify" -> {
                             notify(call.argument<Int>("id")!!, call.argument<String>("title")!!, call.argument<String>("body")!!)
                             result.success(null)
@@ -54,6 +55,16 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        PushService.foreground = true
+    }
+
+    override fun onPause() {
+        PushService.foreground = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -118,6 +129,14 @@ class MainActivity : FlutterActivity() {
         val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
         startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
         return "ok"
+    }
+
+    /** Jeton Firebase Cloud Messaging de cet appareil, ou null tant que Firebase n'est pas configuré. */
+    private fun pushToken(result: MethodChannel.Result) {
+        if (!App.ready) return result.success(null)
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { result.success(it) }
+            .addOnFailureListener { result.success(null) }
     }
 
     private fun askNotifications(result: MethodChannel.Result) {

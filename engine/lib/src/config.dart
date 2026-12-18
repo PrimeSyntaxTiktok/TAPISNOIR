@@ -5,14 +5,15 @@ import 'cards.dart';
 
 enum GameMode {
   classic, president, colors, extreme, turbo, duel, survival, teams, tournament, custom, //
-  quinze(Game.quinze), pres(Game.president), huit(Game.huit), menteur(Game.menteur), bataille(Game.bataille), chevaux(Game.chevaux);
+  quinze(Game.quinze), pres(Game.president), huit(Game.huit), menteur(Game.menteur), bataille(Game.bataille), chevaux(Game.chevaux), //
+  belote(Game.belote), dame(Game.dame), rami(Game.rami), puissance4(Game.puissance4);
 
   const GameMode([this.game = Game.chaos]);
   final Game game;
 }
 
 /// Les jeux de la boîte. [chaos] regroupe tous les modes du jeu maison.
-enum Game { quinze, president, huit, menteur, bataille, chevaux, chaos }
+enum Game { quinze, president, huit, menteur, bataille, chevaux, belote, dame, rami, puissance4, chaos }
 
 /// Règles de la maison, activables une par une.
 enum HouseRule {
@@ -51,6 +52,10 @@ const Map<Game, Set<HouseRule>> houseRules = {
   Game.menteur: {},
   Game.bataille: {HouseRule.deepWar},
   Game.chevaux: {HouseRule.exactHome},
+  Game.belote: {},
+  Game.dame: {},
+  Game.rami: {},
+  Game.puissance4: {},
   Game.chaos: {},
 };
 
@@ -136,14 +141,20 @@ class RulesConfig {
 
   Game get game => mode.game;
   int get minSeats => switch (game) {
-    Game.president || Game.menteur => 3,
+    Game.president || Game.menteur || Game.dame => 3,
+    Game.belote => 4,
     _ => teams
         ? 4
         : survival
         ? 3
         : 2,
   };
-  int get maxSeats => game == Game.bataille || game == Game.chevaux ? 4 : 8;
+  int get maxSeats => switch (game) {
+    Game.puissance4 => 2,
+    Game.bataille || Game.chevaux || Game.belote || Game.dame => 4,
+    Game.rami => 6,
+    _ => 8,
+  };
 
   /// Nombre de jeux de 52 cartes mélangés.
   int get decks => game == Game.huit && seats > 4 ? 2 : 1;
@@ -153,7 +164,10 @@ class RulesConfig {
 
   int get deckSize => switch (game) {
     Game.quinze => 113,
-    Game.chevaux => 0,
+    Game.chevaux || Game.puissance4 => 0,
+    Game.belote => 32,
+    Game.dame => seats == 3 ? 51 : 52,
+    Game.rami => 108,
     Game.chaos => _chaosDeck,
     _ => 52 * decks,
   };
@@ -255,6 +269,42 @@ class RulesConfig {
         turnSeconds: 15,
         rounds: 1,
         maxRoundSeconds: 3600,
+      ),
+      GameMode.belote => const RulesConfig(
+        mode: GameMode.belote,
+        seats: 4,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 20,
+        rounds: 1,
+        maxRoundSeconds: 3600,
+      ),
+      GameMode.dame => const RulesConfig(
+        mode: GameMode.dame,
+        seats: 4,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 20,
+        rounds: 1,
+        maxRoundSeconds: 3600,
+      ),
+      GameMode.rami => const RulesConfig(
+        mode: GameMode.rami,
+        seats: 4,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 45,
+        rounds: 1,
+        maxRoundSeconds: 2400,
+      ),
+      GameMode.puissance4 => const RulesConfig(
+        mode: GameMode.puissance4,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 20,
+        rounds: 3,
+        maxRoundSeconds: 900,
       ),
     };
     return base.copyWith(rounds: rounds, botLevel: botLevel).withSeats(seats ?? base.seats);

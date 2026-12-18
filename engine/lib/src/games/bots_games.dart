@@ -4,6 +4,8 @@ int _gameThink(GameView v, Random rng) => switch (v.game) {
   Game.bataille => 400 + rng.nextInt(500) + (v.me >= 0 && v.fronts.isNotEmpty && v.fronts[v.me].isNotEmpty ? 800 : 0),
   Game.chevaux => v.die == 0 ? 600 + rng.nextInt(500) : 500 + rng.nextInt(600),
   Game.menteur => 1400 + rng.nextInt(1600),
+  Game.puissance4 => 700 + rng.nextInt(900),
+  Game.rami => 900 + rng.nextInt(900),
   _ => 850 + rng.nextInt(1000) + min(v.plays.length, 8) * 50,
 };
 
@@ -11,7 +13,7 @@ int _gameThink(GameView v, Random rng) => switch (v.game) {
 extension GameBots on BotBrain {
   Map<String, dynamic>? _gameDecide(GameView v) {
     if (v.me < 0) return null;
-    if (v.mustExchange) return _giveBack(v);
+    if (v.mustExchange) return v.game == Game.dame ? _dameGive(v) : _giveBack(v);
     if (!v.myTurn) return null;
     final a = switch (v.game) {
       Game.quinze || Game.huit => _matchTurn(v),
@@ -19,6 +21,10 @@ extension GameBots on BotBrain {
       Game.menteur => _lieTurn(v),
       Game.bataille => <String, dynamic>{'a': 'flip'},
       Game.chevaux => _horseTurn(v),
+      Game.belote => _beloteTurn(v),
+      Game.dame => _dameTurn(v),
+      Game.rami => _ramiTurn(v),
+      Game.puissance4 => _p4Turn(v),
       Game.chaos => <String, dynamic>{},
     };
     return v.game == Game.bataille ? a : (a..['tn'] = v.turnNo);
@@ -37,9 +43,9 @@ extension GameBots on BotBrain {
       next = (next + v.direction + v.players.length) % v.players.length;
     } while (!v.players[next].active && next != v.me);
     final danger = v.players[next].count <= 2;
-    List<GameCard> without(GameCard c) => [
+    List<GameCard> without(List<GameCard> c) => [
       for (final x in hand)
-        if (x != c) x,
+        if (!c.contains(x)) x,
     ];
     int bestSuit(List<GameCard> l) {
       final n = List.filled(4, 0);
@@ -53,11 +59,11 @@ extension GameBots on BotBrain {
       return b;
     }
 
-    GameCard? best;
+    List<GameCard>? best;
     var score = double.negativeInfinity;
     for (final p in v.plays) {
-      final c = p.first, e = effectOf(c), rest = without(c);
-      var s = _blur;
+      final c = p.last, e = effectOf(c), rest = without(p);
+      var s = _blur + (p.length - 1) * 6;
       if (rest.isEmpty) {
         s += c.black && blackLoses ? -10000 : 10000;
       } else if (blackLoses && rest.every((x) => x.black) && level != BotLevel.easy) {
@@ -76,15 +82,15 @@ extension GameBots on BotBrain {
       if (c.pip == null && c.special == null) s += c.value * .3;
       if (s > score) {
         score = s;
-        best = c;
+        best = p;
       }
     }
     if (best == null || score < -400) return {'a': v.drew ? 'pass' : 'draw'};
     final rest = without(best);
     return {
       'a': 'play',
-      'c': [best.code],
-      if (effectOf(best).wild) 's': bestSuit(rest),
+      'c': GameCard.codes(best),
+      if (effectOf(best.first).wild) 's': bestSuit(rest),
       if (v.config.lastCardRule && rest.length == 1 && remembersCall) 'call': true,
     };
   }

@@ -98,7 +98,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               toast(kIsWeb ? tr('Autorise les notifications pour ce site.', 'Allow notifications for this site.') : tr('Autorise les notifications dans Android.', 'Allow notifications in Android.'));
             }
             s.set('notifications', v);
+            unawaited(app.cloud.push.register());
           }),
+          if (s.notifications)
+            Toggle(tr('Parties publiques de mes amis', 'Friends’ public games'), s.notifyPublic, (v) {
+              s.set('notifyPublic', v);
+              unawaited(app.cloud.push.register());
+            }),
+          if (Native.desktop)
+            Toggle(tr('Rester dans la zone de notification', 'Keep running in the tray'), s.background, (v) {
+              s.set('background', v);
+              Native.background(v);
+            }),
           const SizedBox(height: 12),
           Btn(tr('Compte et données', 'Account and data'), () => go(context, const AccountScreen()), icon: Icons.person_rounded, color: C.panel2),
           const SizedBox(height: 8),
@@ -152,6 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void Function(bool) _pv(String k) => (v) {
     app.settings.set(k, v);
     app.touchProfile();
+    unawaited(app.cloud.push.register());
   };
 }
 

@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('chaosDesktop', {
   check: () => ipcRenderer.invoke('check'),
   install: () => ipcRenderer.invoke('install'),
   fullscreen: () => ipcRenderer.invoke('fullscreen'),
+  show: () => ipcRenderer.invoke('show'),
+  background: on => ipcRenderer.invoke('background', !!on),
   onUpdate: cb => ipcRenderer.on('update', (_e, state) => cb(state)),
 });

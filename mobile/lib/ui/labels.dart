@@ -29,6 +29,10 @@ String gameName(Game g) => switch (g) {
   Game.menteur => tr('Menteur', 'Liar'),
   Game.bataille => tr('Bataille', 'War'),
   Game.chevaux => tr('Petits chevaux', 'Ludo Horses'),
+  Game.belote => 'Belote',
+  Game.dame => tr('Dame de pique', 'Hearts'),
+  Game.rami => tr('Rami', 'Rummy'),
+  Game.puissance4 => tr('4 en ligne', 'Four in a Row'),
   Game.chaos => 'Chaos',
 };
 
@@ -39,10 +43,26 @@ String gameText(Game g) => switch (g) {
   Game.menteur => tr('Bluffe. Ou démasque.', 'Bluff. Or call it.'),
   Game.bataille => tr('La plus forte emporte tout.', 'The highest takes all.'),
   Game.chevaux => tr('Quatre chevaux, un dé, un seul centre.', 'Four horses, one die, one center.'),
+  Game.belote => tr('Deux contre deux. Prends, annonce, emporte les plis.', 'Two against two. Take, call trumps, win the tricks.'),
+  Game.dame => tr('Fuis les cœurs. Et surtout la dame.', 'Dodge the hearts. And above all the queen.'),
+  Game.rami => tr('Suites, brelans, et la main vide.', 'Runs, sets, and an empty hand.'),
+  Game.puissance4 => tr('Quatre jetons alignés. Avant lui.', 'Four discs in a row. Before them.'),
   Game.chaos => tr('Pouvoirs, événements et combinaisons.', 'Powers, events and combos.'),
 };
 
-Color gameColor(Game g) => const [Color(0xFFE5304E), Color(0xFFE0A93B), Color(0xFF2F6FE4), Color(0xFF9A4DE0), Color(0xFF8C98B4), Color(0xFF1FA866), C.violet][g.index];
+Color gameColor(Game g) => const [
+  Color(0xFFE5304E),
+  Color(0xFFE0A93B),
+  Color(0xFF2F6FE4),
+  Color(0xFF9A4DE0),
+  Color(0xFF8C98B4),
+  Color(0xFF1FA866),
+  Color(0xFF17A398),
+  Color(0xFFD8326F),
+  Color(0xFFFF8A1F),
+  Color(0xFFF2C230),
+  C.violet,
+][g.index];
 
 /// Modes d'un jeu ; seul le Chaos en a plusieurs.
 List<GameMode> modesOf(Game g) => [
@@ -182,6 +202,40 @@ void paintGame(Canvas c, Rect r, Game g) => inBox(c, r, () {
     case Game.chevaux:
       paintHorse(c, const Rect.fromLTWH(2, 4, 62, 88), const Color(0xFF1FA866));
       paintDie(c, const Rect.fromLTWH(54, 52, 42, 42), 6);
+    case Game.belote:
+      card('h11', 34, 54, 46, -.2);
+      card('h9', 66, 54, 46, .18);
+      c
+        ..drawCircle(const Offset(50, 16), 11, grad(const Rect.fromLTWH(39, 5, 22, 22), const [Color(0xFFFFF1C9), C.gold, Color(0xFFB9781A)]))
+        ..drawCircle(const Offset(50, 16), 11, line(const Color(0xFF4A2C05), 2));
+    case Game.dame:
+      card('h14', 32, 56, 44, -.22);
+      card('s12', 64, 50, 52, .14);
+    case Game.rami:
+      card('c7', 30, 56, 40, -.3);
+      card('c8', 50, 50, 40, 0);
+      card('c9', 70, 56, 40, .3);
+    case Game.puissance4:
+      final b = RRect.fromRectXY(const Rect.fromLTWH(8, 18, 84, 72), 10, 10);
+      c
+        ..drawRRect(b.shift(const Offset(0, 4)), fill(const Color(0x66000000)))
+        ..drawRRect(b, grad(b.outerRect, const [Color(0xFF3B78FF), Color(0xFF1F4FD8), Color(0xFF0E2A7A)]));
+      for (var r = 0; r < 3; r++) {
+        for (var k = 0; k < 4; k++) {
+          final o = Offset(21 + k * 19.3, 32 + r * 22), v = const [0, 0, 1, 0, 0, 2, 1, 0, 2, 1, 2, 1][r * 4 + k];
+          c.drawCircle(
+            o,
+            8,
+            fill(
+              v == 0
+                  ? const Color(0xFF07112E)
+                  : v == 1
+                  ? const Color(0xFFE5304E)
+                  : const Color(0xFFF2C230),
+            ),
+          );
+        }
+      }
     case Game.chaos:
       paintVortex(c, const Rect.fromLTWH(4, 4, 92, 92));
       c.drawCircle(const Offset(50, 50), 7, fill(Colors.white));
@@ -474,6 +528,19 @@ String statGoal(String stat, int n) => switch (stat) {
   'captures' => tr('Renvoyer $n cheva${n > 1 ? 'ux' : 'l'} à l’écurie', 'Capture $n horse${n > 1 ? 's' : ''}'),
   'revolutions' => tr('Lancer $n révolution${n > 1 ? 's' : ''}', 'Start $n revolution${n > 1 ? 's' : ''}'),
   'blocks' => tr('Bloquer $n fois', 'Block $n times'),
+  'tricks' => tr('Remporter $n plis', 'Win $n tricks'),
+  'takes' => tr('Prendre $n fois à la belote', 'Take $n times at Belote'),
+  'contracts' => tr('Réussir $n contrat${n > 1 ? 's' : ''}', 'Make $n contract${n > 1 ? 's' : ''}'),
+  'belotes' => tr('Annoncer $n belote${n > 1 ? 's' : ''}', 'Call $n belote${n > 1 ? 's' : ''}'),
+  'capots' => tr('Faire $n capot${n > 1 ? 's' : ''}', 'Win all tricks $n time${n > 1 ? 's' : ''}'),
+  'queens' => tr('Ramasser $n dame${n > 1 ? 's' : ''} de pique', 'Take the queen of spades $n time${n > 1 ? 's' : ''}'),
+  'moons' => tr('Réussir $n grand chelem', 'Shoot the moon $n time${n > 1 ? 's' : ''}'),
+  'clean' => tr('Finir $n donne${n > 1 ? 's' : ''} sans point', 'End $n hand${n > 1 ? 's' : ''} with no points'),
+  'melds' => tr('Poser $n combinaison${n > 1 ? 's' : ''} au rami', 'Lay $n meld${n > 1 ? 's' : ''} at Rummy'),
+  'layoffs' => tr('Compléter $n combinaison${n > 1 ? 's' : ''}', 'Lay off on $n meld${n > 1 ? 's' : ''}'),
+  'outs' => tr('Finir $n fois la main vide', 'Go out $n time${n > 1 ? 's' : ''}'),
+  'ramis' => tr('Faire $n rami${n > 1 ? 's' : ''} d’un coup', 'Go out in one go $n time${n > 1 ? 's' : ''}'),
+  'fours' => tr('Aligner $n fois quatre jetons', 'Connect four $n time${n > 1 ? 's' : ''}'),
   final s when s.startsWith('g.') => tr('Jouer $n partie${n > 1 ? 's' : ''} : ${_game(s)}', 'Play $n game${n > 1 ? 's' : ''}: ${_game(s)}'),
   final s when s.startsWith('v.') => tr('Gagner $n partie${n > 1 ? 's' : ''} : ${_game(s)}', 'Win $n game${n > 1 ? 's' : ''}: ${_game(s)}'),
   _ => stat,
@@ -527,6 +594,16 @@ String achievementName(String id) => switch (id) {
   'capture25' => tr('Chasseur', 'Hunter'),
   'six50' => tr('Main chaude', 'Hot hand'),
   'revol5' => tr('Révolutionnaire', 'Revolutionary'),
+  'contract50' => tr('Preneur de génie', 'Born taker'),
+  'belote10' => tr('Belote et rebelote', 'King and queen'),
+  'capot5' => tr('Capot !', 'Clean sweep'),
+  'tricks500' => tr('Ramasseur de plis', 'Trick collector'),
+  'moon1' => tr('Grand chelem', 'Shot the moon'),
+  'clean25' => tr('Mains propres', 'Clean hands'),
+  'rami1' => 'Rami !',
+  'outs25' => tr('Main vide', 'Empty hand'),
+  'melds100' => tr('Bâtisseur', 'Builder'),
+  'fours25' => tr('Aligneur', 'Lineup'),
   final s when s.startsWith('play.') => '${tr('Habitué', 'Regular')} · ${_game(s)}',
   final s when s.startsWith('win.') => '${tr('Expert', 'Expert')} · ${_game(s)}',
   final s when s.startsWith('master.') => '${tr('Maître', 'Master')} · ${_game(s)}',
@@ -551,6 +628,7 @@ String errText(String code) {
   if (code.startsWith('config.')) return configText(code.substring(7));
   return switch (code) {
     'notPlayable' => tr('Cette carte ne passe pas.', 'That card doesn’t fit.'),
+    'sameNumber' => tr('Seulement le même chiffre.', 'Same number only.'),
     'oneCard' => tr('Une seule carte à la fois.', 'One card at a time.'),
     'debt' => tr('Pose le même + ou pioche.', 'Play the same + or draw.'),
     'noMix' => tr('Un + ne se pose que sur le même +.', 'A + only goes on the same +.'),
@@ -575,6 +653,14 @@ String errText(String code) {
     'badTarget' => tr('Cible impossible.', 'Invalid target.'),
     'canPlay' => tr('Tu as une carte jouable.', 'You have a playable card.'),
     'mustLead' => tr('Tu dois ouvrir la pile.', 'You must lead.'),
+    'badSuit' => tr('Choisis une autre couleur.', 'Pick another suit.'),
+    'openTooLow' => tr('Il faut 51 points pour ouvrir.', '51 points needed to open.'),
+    'notOpened' => tr('Ouvre d’abord avec 51 points.', 'Open with 51 points first.'),
+    'badMeld' => tr('Ce n’est ni une suite ni un brelan.', 'That is neither a run nor a set.'),
+    'sameCard' => tr('Pas la carte que tu viens de prendre.', 'Not the card you just took.'),
+    'emptyDraw' => tr('Plus rien à prendre.', 'Nothing left to take.'),
+    'columnFull' => tr('Colonne pleine.', 'Column full.'),
+    'notInHand' => tr('Cette carte n’est plus dans ta main.', 'That card is no longer in your hand.'),
     'noWindow' => tr('Trop tard, ou il l’a déjà dit.', 'Too late, or already called.'),
     'reportsBlocked' => tr('Trop de fausses dénonciations.', 'Too many false reports.'),
     'cannotCall' => tr('Pas maintenant.', 'Not now.'),

@@ -109,6 +109,32 @@ void _glyph(Canvas c, String t, Offset center, double h, Color k, {double w = 12
     ..restore();
 }
 
+/// Joker du rami : étoile d'or, deux bonnets de fou.
+void _joker(Canvas c, Pip p) {
+  final k = p.red ? _blood : _ink;
+  _paper(c);
+  Path star(Offset o, double r) => Path()..addPolygon([for (var i = 0; i < 10; i++) o + Offset(cos(i * pi / 5 - pi / 2), sin(i * pi / 5 - pi / 2)) * (i.isEven ? r : r * .42)], true);
+  _twice(c, () {
+    c
+      ..drawPath(star(const Offset(32, 40), 18), fill(k))
+      ..drawPath(star(const Offset(32, 84), 11), fill(_gold));
+  });
+  final o = const Offset(126, 180);
+  for (var i = 0; i < 16; i++) {
+    c
+      ..save()
+      ..translate(o.dx, o.dy)
+      ..rotate(i * pi / 8)
+      ..drawLine(const Offset(0, 46), const Offset(0, 92), line(_gold.withValues(alpha: .35), 3))
+      ..restore();
+  }
+  c
+    ..drawPath(star(o, 74), grad(Rect.fromCircle(center: o, radius: 74), [shade(_gold, .45), _gold, shade(_gold, -.4)]))
+    ..drawPath(star(o, 74), line(shade(k, .1), 4))
+    ..drawPath(star(o, 34), fill(k))
+    ..drawCircle(o, 9, fill(_cream));
+}
+
 /// Papier glacé : blanc chaud, liseré gris, reflet à peine visible.
 void _paper(Canvas c) => c
   ..drawRRect(_outer, fill(const Color(0xFFCFC9BC)))
@@ -139,6 +165,7 @@ const Map<int, List<(double, double)>> _layout = {
 
 void paintFrench(Canvas c, GameCard g, {bool four = false}) {
   final p = g.pip!, v = g.value;
+  if (v == 0) return _joker(c, p);
   final k = four ? const [_ink, _blood, Color(0xFF0B7A43), Color(0xFF1747B5)][p.index] : pipColor(p);
   _paper(c);
   _twice(c, () {

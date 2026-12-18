@@ -112,6 +112,11 @@ class GameState {
   List<List<int>> horses = [];
   int die = 0;
 
+  /// Belote, Dame de pique, Rami : score cumulé, points de la donne et réglages du jeu.
+  /// Les clés de [info] qui commencent par `_` restent secrètes.
+  List<int> scores = [], dealPts = [];
+  Map<String, int> info = {};
+
   bool get revolution => turnNo < revolutionUntil;
   bool get silence => turnNo < silenceUntil;
   bool get rush => turnNo < rushUntil;
@@ -158,7 +163,7 @@ class GameState {
     if (config.game != Game.chaos) ...{
       'fall': fallen, 'ask': asked, 'debt': debt, 'dv': debtValue, 'clm': claim, 'dead': dead, //
       'fr': [for (final f in fronts) GameCard.codes(f)], 'fd': faceDown.toList(), 'wt': waiting.toList(),
-      'hz': horses, 'die': die,
+      'hz': horses, 'die': die, 'sc': scores, 'dp': dealPts, 'inf': info,
     },
   };
 
@@ -200,7 +205,10 @@ class GameState {
         ..faceDown = _ints(j['fd']).toSet()
         ..waiting = _ints(j['wt']).toSet()
         ..horses = [for (final h in (j['hz'] as List? ?? const [])) _ints(h)]
-        ..die = j['die'] as int? ?? 0;
+        ..die = j['die'] as int? ?? 0
+        ..scores = _ints(j['sc'])
+        ..dealPts = _ints(j['dp'])
+        ..info = {...?(j['inf'] as Map?)?.cast<String, int>()};
 
   /// Vue d'un joueur : jamais le contenu des mains adverses ni de la pioche.
   Map<String, dynamic> viewFor(String? playerId, int now) {
@@ -237,6 +245,12 @@ class GameState {
         'fall': fallen, 'ask': asked, 'debt': debt, 'dv': debtValue, 'clm': claim, 'dead': dead, //
         if (fronts.isNotEmpty) 'fr': [for (final f in fronts) [for (final c in f) faceDown.contains(c.id) ? '' : c.code]],
         'wt': waiting.toList(), if (horses.isNotEmpty) 'hz': horses, 'die': die,
+        if (scores.isNotEmpty) 'sc': scores,
+        if (dealPts.isNotEmpty) 'dp': dealPts,
+        'inf': {
+          for (final e in info.entries)
+            if (!e.key.startsWith('_')) e.key: e.value,
+        },
       },
     };
   }
@@ -306,7 +320,10 @@ class GameView {
       ],
       waiting = _ints(j['wt']).toSet(),
       horses = [for (final h in (j['hz'] as List? ?? const [])) _ints(h)],
-      die = j['die'] as int? ?? 0;
+      die = j['die'] as int? ?? 0,
+      scores = _ints(j['sc']),
+      dealPts = _ints(j['dp']),
+      info = {...?(j['inf'] as Map?)?.cast<String, int>()};
 
   final int me;
   final RulesConfig config;
@@ -339,9 +356,27 @@ class GameView {
   final Set<int> waiting;
   final List<List<int>> horses;
   final int die;
+  final List<int> scores, dealPts;
+  final Map<String, int> info;
+
+  /// Atout de la Belote (index de [Pip]), −1 sinon.
+  int get trump => info['tr'] ?? -1;
+
+  /// Table figée un instant (pli complet ou fin de donne).
+  bool get hold => info['hold'] != null;
+
+  /// Pli en cours, dans l'ordre joué.
+  List<GameCard> get trick {
+    final n = players.length, l = info['lead'] ?? 0;
+    if (fronts.length != n) return const [];
+    return [
+      for (var k = 0; k < n; k++)
+        if (fronts[(l + k) % n].isNotEmpty) ?fronts[(l + k) % n].first,
+    ];
+  }
 
   Game get game => config.game;
-  bool get myTurn => phase == Phase.turn && (game == Game.bataille ? waiting.contains(me) : current == me);
+  bool get myTurn => phase == Phase.turn && !hold && (game == Game.bataille ? waiting.contains(me) : current == me);
 
   /// Menteur : on peut douter de la dernière pose d'un autre joueur.
   bool get canDoubt => game == Game.menteur && phase == Phase.turn && claim > 0 && me >= 0 && me != lastPlayer && players[me].active;
@@ -363,10 +398,18 @@ class GameView {
     debt: debtValue,
   );
 
-  late final List<List<GameCard>> plays = myTurn ? legalPlays(table, hand) : const [];
+  late final List<List<GameCard>> plays = !myTurn
+      ? const []
+      : switch (game) {
+          Game.belote => (info['bid'] ?? 0) == 0 ? [for (final c in beloteLegal(hand, trick, trump)) [c]] : const [],
+          Game.dame => [for (final c in dameLegal(hand, trick, broken: info['hb'] == 1, first: info['first'] == 1)) [c]],
+          Game.rami => drew ? [for (final c in hand) [c]] : const [],
+          Game.puissance4 => const [],
+          _ => legalPlays(table, hand),
+        };
 
   bool get canDraw =>
-      myTurn &&
+      game == Game.rami ? myTurn && !drew : myTurn &&
       (game == Game.chaos || config.dealsHand) &&
       !drew &&
       config.drawRule != DrawRule.none &&

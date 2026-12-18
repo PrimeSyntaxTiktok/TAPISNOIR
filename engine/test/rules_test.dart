@@ -652,7 +652,7 @@ void main() {
     test('défis : uniques, statistiques par jeu, défis du mois', () {
       final ids = [for (final c in [...dailyPool, ...weeklyPool, ...monthlyPool]) c.id];
       expect(ids.toSet().length, ids.length);
-      expect([for (final a in achievements) a.id].toSet().length, achievements.length);
+      expect({for (final a in achievements) a.id}.length, achievements.length);
       expect(dailyChallenges(DateTime.utc(2026, 12, 18)).length, 5);
       expect(monthlyChallenges(DateTime.utc(2026, 12, 18)).length, 4);
       final p = Profile(), now = DateTime.utc(2026, 12, 18);

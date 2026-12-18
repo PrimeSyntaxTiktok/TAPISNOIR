@@ -23,6 +23,8 @@ extension type _Chaos(JSObject _) implements JSObject {
   external void install();
   external void fullscreen();
   external JSPromise<JSString> version();
+  external JSPromise<JSString> pushToken(String vapid);
+  external void background(bool on);
 }
 
 abstract final class Native {
@@ -50,6 +52,12 @@ abstract final class Native {
   static Future<void> openUrl(String url) async => _js.open(url);
   static Future<bool> askNotifications() async => (await _js.askNotify().toDart).toDart;
   static Future<void> notify(int id, String title, String body) async => _js.notify(title, body);
+
+  /// Jeton de notification du navigateur, ou chaîne vide.
+  static Future<String?> pushToken(String vapid) async => (await _js.pushToken(vapid).toDart).toDart;
+
+  /// Application Windows : reste dans la zone de notification et démarre avec Windows.
+  static void background(bool on) => _js.background(on);
 
   /// « +jeton » ou « -code d'erreur ».
   static Future<String> google(String lang) async => (await _js.google(lang).toDart).toDart;

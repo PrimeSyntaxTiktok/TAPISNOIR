@@ -16,7 +16,18 @@ import 'helpers.dart';
 void main() {
   setUpAll(loadFonts);
 
-  for (final (mode, seats) in [(GameMode.quinze, 4), (GameMode.pres, 4), (GameMode.huit, 3), (GameMode.menteur, 4), (GameMode.bataille, 3), (GameMode.chevaux, 4)]) {
+  for (final (mode, seats) in [
+    (GameMode.quinze, 4),
+    (GameMode.pres, 4),
+    (GameMode.huit, 3),
+    (GameMode.menteur, 4),
+    (GameMode.bataille, 3),
+    (GameMode.chevaux, 4),
+    (GameMode.belote, 4),
+    (GameMode.dame, 4),
+    (GameMode.rami, 3),
+    (GameMode.puissance4, 2),
+  ]) {
     for (final (tag, size) in [('p', const Size(412, 892)), ('l', const Size(1280, 720))]) {
       testWidgets('${mode.name} · $tag', timeout: const Timeout(Duration(minutes: 4)), (t) async {
         setScreen(t, size);

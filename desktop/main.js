@@ -1,5 +1,5 @@
 // Application Windows de Tapis Noir : une fenêtre autour de la version navigateur (dossier web/).
-const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, session } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, Tray, session } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
@@ -17,7 +17,10 @@ app.setAppUserModelId('com.primesyntax.cardchaos');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
-let win = null, update = { status: 'uptodate' }, flow = null;
+let win = null, update = { status: 'uptodate' }, flow = null, tray = null, quitting = false;
+// Fermer la fenêtre la cache : le jeu reste dans la zone de notification pour prévenir le joueur.
+let keep = true;
+const hidden = process.argv.includes('--hidden');
 
 function front() {
   if (!win || win.isDestroyed()) return;
@@ -108,8 +111,14 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: false },
   });
   if (b.max) win.maximize();
-  win.once('ready-to-show', () => { win.show(); if (b.full) win.setFullScreen(true); });
-  win.on('close', () => {
+  win.once('ready-to-show', () => { if (hidden && keep) return; win.show(); if (b.full) win.setFullScreen(true); });
+  win.on('close', e => {
+    if (keep && !quitting) {
+      e.preventDefault();
+      if (win.isFullScreen()) win.setFullScreen(false);
+      win.hide();
+      return;
+    }
     try { fs.writeFileSync(boundsFile(), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized(), full: win.isFullScreen() })); } catch { /* dossier en lecture seule */ }
   });
   const c = win.webContents;
@@ -124,11 +133,27 @@ function createWindow() {
 }
 function open(url) { if (/^https:\/\//i.test(url)) shell.openExternal(url); }
 
+/* ---------- Zone de notification ---------- */
+function setupTray() {
+  tray = new Tray(path.join(__dirname, 'build', 'icon.ico'));
+  tray.setToolTip('Tapis Noir');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Ouvrir Tapis Noir', click: front },
+    { type: 'separator' },
+    { label: 'Quitter', click: () => { quitting = true; app.quit(); } },
+  ]));
+  tray.on('click', front);
+}
+function background(on) {
+  keep = on;
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', front);
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => session.defaultSession.flushStorageData());
+  app.on('before-quit', () => { quitting = true; session.defaultSession.flushStorageData(); });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     protocol.handle('app', req => {
@@ -143,11 +168,15 @@ else {
     ipcMain.handle('check', check);
     ipcMain.handle('install', () => {
       if (update.status !== 'ready') return;
+      quitting = true;
       session.defaultSession.flushStorageData();
       setImmediate(() => autoUpdater.quitAndInstall(true, true));
     });
     ipcMain.handle('fullscreen', () => win.setFullScreen(!win.isFullScreen()));
+    ipcMain.handle('show', front);
+    ipcMain.handle('background', (_e, on) => background(!!on));
     if (app.isPackaged) setupUpdater();
+    setupTray();
     createWindow();
   });
 }

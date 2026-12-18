@@ -35,12 +35,18 @@ class MatchEngine extends TableGame {
   }
 
   void _pay(int now) {
-    final s = state, p = s.current, n = s.debt;
+    final s = state, p = s.current, n = s.debt, two = s.config.game == Game.quinze && s.debtValue == 2;
     s
       ..debt = 0
       ..debtValue = 0;
     _draw(p, n);
     _emit(GameEvent('attackHit', player: s.lastPlayer, target: p, n: n));
+    // +15 : après un +2, on joue quand même (ou on passe). Après un +4 et plus, le tour est perdu.
+    if (two && hasLegalPlay(s.table(), s.players[p].hand)) {
+      _beginTurn(p, now);
+      s.drawnIds = {for (final c in s.players[p].hand) c.id};
+      return;
+    }
     _turn(_next(p), now);
   }
 
@@ -53,10 +59,13 @@ class MatchEngine extends TableGame {
     if (cards == null) return 'notInHand';
     final err = checkPlay(s.table(), cards);
     if (err != null) return err;
+    // La carte qui passe sur la table part en premier ; la dernière posée donne la couleur.
+    final k = cards.indexWhere((y) => checkPlay(s.table(), [y]) == null);
+    if (k > 0) cards.insert(0, cards.removeAt(k));
     final x = cards.first, e = effectOf(x);
     final suit = a['s'], chosen = suit is int && suit >= 0 && suit <= 3;
     if (e.wild && !chosen && me.hand.length > 1) return 'needSuit';
-    if (a['call'] == true && me.hand.length == 2) _call(p, now);
+    if (a['call'] == true && me.hand.length - cards.length == 1) _call(p, now);
     _drop(p, cards);
     s
       ..pile.add(cards)
@@ -70,7 +79,7 @@ class MatchEngine extends TableGame {
     if (e.draw >= 6) me.bump('bigPlus');
     if (e.draw >= 15) me.bump('plus15');
     if (e.draw > 0 || e.skip || e.turn || e.wild || e.again) me.bump('powers');
-    _emit(GameEvent('play', player: p, n: 1, cards: cards, key: e.wild ? '${s.asked}' : null));
+    _emit(GameEvent('play', player: p, n: cards.length, cards: cards, key: e.wild ? '${s.asked}' : null));
     if (e.draw > 0) {
       s
         ..debt += e.draw

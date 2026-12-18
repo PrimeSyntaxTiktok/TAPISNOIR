@@ -234,7 +234,7 @@ class ConfigPanel extends StatelessWidget {
                 Stepper2(tr('Joueurs', 'Players'), c.seats, c.minSeats, c.maxSeats, i((v) => c.withSeats(v))),
                 if (c.game == Game.chevaux) Stepper2(tr('Chevaux', 'Horses'), c.handSize, 1, 4, i((v) => c.copyWith(handSize: v))),
                 if (c.game == Game.quinze || c.game == Game.huit) Stepper2(tr('Cartes en main', 'Hand size'), c.handSize, 5, 10, i((v) => c.copyWith(handSize: v))),
-                if (c.game != Game.bataille && c.game != Game.chevaux) Stepper2(tr('Manches', 'Rounds'), c.rounds, 1, 10, i((v) => c.copyWith(rounds: v))),
+                if (const {Game.quinze, Game.president, Game.huit, Game.menteur, Game.puissance4}.contains(c.game)) Stepper2(tr('Manches', 'Rounds'), c.rounds, 1, 10, i((v) => c.copyWith(rounds: v))),
                 Stepper2(tr('Temps par tour', 'Turn time'), c.turnSeconds, 5, 60, i((v) => c.copyWith(turnSeconds: v)), step: 5, show: (v) => '$v s'),
                 if (bots) ...[
                   const SizedBox(height: 6),

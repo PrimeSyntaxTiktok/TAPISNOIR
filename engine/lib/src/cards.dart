@@ -182,7 +182,36 @@ List<GameCard> buildDeck(RulesConfig c) {
         deck.add(GameCard.special(id++, Special.plus, value: n));
       }
       return deck;
-    case Game.chevaux:
+    case Game.chevaux || Game.puissance4:
+      return deck;
+    case Game.belote:
+      for (final p in Pip.values) {
+        for (var v = 7; v <= 14; v++) {
+          deck.add(GameCard.french(id++, p, v));
+        }
+      }
+      return deck;
+    case Game.dame:
+      for (final p in Pip.values) {
+        for (var v = 2; v <= 14; v++) {
+          // À trois, on retire le 2 de carreau.
+          if (c.seats == 3 && p == Pip.diamond && v == 2) continue;
+          deck.add(GameCard.french(id++, p, v));
+        }
+      }
+      return deck;
+    case Game.rami:
+      for (var k = 0; k < 2; k++) {
+        for (final p in Pip.values) {
+          for (var v = 2; v <= 14; v++) {
+            deck.add(GameCard.french(id++, p, v));
+          }
+        }
+      }
+      // Les quatre jokers : valeur 0.
+      for (final p in Pip.values) {
+        deck.add(GameCard.french(id++, p, 0));
+      }
       return deck;
     case Game.president || Game.huit || Game.menteur || Game.bataille:
       for (var k = 0; k < c.decks; k++) {

@@ -42,6 +42,7 @@ String powerText(Power p, RulesConfig c) => [
 String suitName(Suit s) => [tr('rouge', 'red'), tr('bleu', 'blue'), tr('vert', 'green'), tr('jaune', 'yellow')][s.index];
 String cardLabel(GameCard c) {
   if (c.isPower) return powerName(c.power!);
+  if (c.pip != null && c.value == 0) return 'Joker';
   if (c.pip != null) return '${rankName(c.value)} ${tr('de', 'of')} ${pipName(c.pip!)}';
   if (c.special != null) return '${specialName(c)}${c.suit == null ? '' : ' ${suitName(c.suit!)}'}';
   return '${c.value} ${suitName(c.suit!)}';
