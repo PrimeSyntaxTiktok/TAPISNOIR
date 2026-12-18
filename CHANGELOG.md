@@ -1,5 +1,10 @@
 # Historique
 
+## 2.1.0
+- Page Jouer : tous les jeux, recherche d’hôte ou de code, rapide / classée / créer / rejoindre par jeu.
+- Plus de 100 nouveaux objets de style, raretés, offres du jour.
+- Défis du mois, défis par jeu, 42 nouveaux succès.
+
 ## 2.0.1
 - Nouvelle adresse du site : primesyntaxtiktok.github.io/TAPISNOIR.
 

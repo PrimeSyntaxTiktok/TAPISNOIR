@@ -6229,6 +6229,9 @@ while(j=s.e,j.length>5)B.a.C(s.d,B.a.N(j,0))
 j=m.a
 i=j>0
 if(i)q.A("attacks")
+if(i&&s.id>0)q.A("stacks")
+if(j>=6)q.A("bigPlus")
+if(j>=15)q.A("plus15")
 if(i||m.b||m.c||r||m.d)q.A("powers")
 r=r?""+s.go:e
 h=f.c
@@ -6514,6 +6517,7 @@ if(!m.ay)s.sa4(A.C(t.S))
 k=h.c
 B.a.i(k,new A.j("play",a,-1,p.length,p,null,B.b,B.c))
 if(p.length===4&&m.p2.q(0,B.Q)){s.cy=s.ay<s.cy?0:1073741824
+q.A("revolutions")
 B.a.i(k,new A.j("event",a,-1,0,B.b,"revolution",B.b,B.c))}if(q.c.length===0){if(n===2&&m.p2.q(0,B.H))h.bk(a,"two")
 else h.a9(a)
 if(h.aq())return null}for(k=s.e,j=A.l(k).j("b5<1>"),j=new A.b5(k,j).cS(0,j.j("k(L.E)").a(new A.f2(n))),j=new A.b6(J.al(j.a),j.b,j.$ti.j("b6<1>")),i=0;j.n();)i+=j.gp().length

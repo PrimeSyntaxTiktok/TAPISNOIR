@@ -12,7 +12,10 @@ import '../core/app.dart';
 import 'art.dart';
 import 'cards.dart';
 
-enum Bit { dot, spark, confetti, star, ember, bolt }
+enum Bit { dot, spark, confetti, star, ember, bolt, heart, coin, card, petal, snow, bubble }
+
+/// Particules qui gardent leur vitesse (pluies).
+const Set<Bit> _floaty = {Bit.confetti, Bit.heart, Bit.coin, Bit.card, Bit.petal, Bit.snow, Bit.bubble};
 
 class _Particle {
   _Particle(this.kind, this.p, this.v, this.color, this.life, this.size, {this.g = 0, this.spin = 0, this.swirl});
@@ -76,7 +79,7 @@ class Fx extends ChangeNotifier {
       p
         ..v += Offset(0, p.g * dt)
         ..p += p.v * dt;
-      if (p.kind != Bit.confetti) p.v *= 1 - 1.2 * dt;
+      if (!_floaty.contains(p.kind)) p.v *= 1 - 1.2 * dt;
     }
     _ps.removeWhere((p) => p.t >= p.life);
     for (final s in _shapes) {
@@ -278,6 +281,25 @@ class Fx extends ChangeNotifier {
     if (n == 4) jolt(.7);
   }
 
+  /// Pluie (ou montée) d'objets sur tout l'écran.
+  void _rain(Size s, Bit kind, List<Color> cols, {int n = 120, double speed = 150, bool up = false, double size = 8, double g = 30}) {
+    for (var i = 0; i < (n * app.settings.fx).round(); i++) {
+      _ps.add(
+        _Particle(
+          kind,
+          Offset(_rng.nextDouble() * s.width, up ? s.height + 20 + _rng.nextDouble() * s.height * .7 : -20 - _rng.nextDouble() * s.height * .7),
+          Offset((_rng.nextDouble() - .5) * 80, (up ? -1 : 1) * speed * (.7 + _rng.nextDouble() * .6)),
+          cols[i % cols.length],
+          up ? 4 : 4.8,
+          size * (.6 + _rng.nextDouble() * .8),
+          g: up ? -g : g,
+          spin: 1 + _rng.nextDouble() * 4,
+        ),
+      );
+    }
+    _wake();
+  }
+
   /// Effet de victoire équipé par le gagnant.
   void victory(String id, Size s) {
     final o = Offset(s.width / 2, s.height * .34), many = app.settings.fx;
@@ -329,6 +351,37 @@ class Fx extends ChangeNotifier {
           );
         }
         _wake();
+      case 'hearts':
+        _rain(s, Bit.heart, const [C.red, Color(0xFFFF7AA8), Colors.white], n: 90, up: true, speed: 170, size: 10);
+      case 'snow':
+        _rain(s, Bit.snow, const [Colors.white, Color(0xFFDDF4FF)], n: 150, speed: 70, size: 6, g: 10);
+      case 'bubbles':
+        _rain(s, Bit.bubble, const [Color(0xFFBFE6FF), Color(0xFFE8F6FF), Color(0xFFC78BFF)], n: 90, up: true, speed: 110, size: 11, g: 20);
+      case 'petals':
+        _rain(s, Bit.petal, const [Color(0xFFFFC2D6), Color(0xFFFF8FB8), Colors.white], n: 140, speed: 110, size: 12, g: 15);
+      case 'cards':
+        _rain(s, Bit.card, const [C.red, C.blue, C.green, C.gold], n: 70, speed: 230, size: 20, g: 60);
+      case 'coins':
+        for (var i = 0; i < 3; i++) {
+          Timer(Duration(milliseconds: 350 * i), () {
+            if (_dead) return;
+            burst(Offset(s.width * (.3 + .2 * i), s.height * .9), C.gold, n: 45, speed: 620, size: 9, life: 2.6, kind: Bit.coin, g: 800, angle: -pi / 2, spread: 1.1);
+          });
+        }
+      case 'fireworks':
+        for (var i = 0; i < 7; i++) {
+          Timer(Duration(milliseconds: 280 * i), () {
+            if (_dead) return;
+            final p = Offset(s.width * (.15 + _rng.nextDouble() * .7), s.height * (.12 + _rng.nextDouble() * .4)), k = [C.red, C.blue, C.gold, C.green, C.violet][i % 5];
+            ring(p, k, 90, width: 6);
+            burst(p, k, n: 60, speed: 340, size: 3.5, life: 1.4, g: 90);
+            burst(p, Colors.white, n: 14, speed: 200, size: 4, life: 1.1, kind: Bit.star, g: 60);
+          });
+        }
+      case 'goldrain':
+        flash(s, C.gold, dur: .8, alpha: .35);
+        _rain(s, Bit.coin, const [C.gold], n: 80, speed: 280, size: 9, g: 120);
+        burst(o, C.gold, n: 50, speed: 380, size: 6, life: 1.4, kind: Bit.star, g: 60);
       case 'vortex':
         for (var i = 0; i < 3; i++) {
           Timer(Duration(milliseconds: 700 * i), () {
@@ -398,6 +451,37 @@ class Fx extends ChangeNotifier {
             ..rotate(p.t * p.spin * .4)
             ..drawRect(Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 1.7 * s.abs()), fill(col))
             ..restore();
+        case Bit.heart:
+          drawHeart(c, p.p + Offset(sin(p.t * p.spin) * 8, 0), p.size, col);
+        case Bit.coin:
+          c
+            ..save()
+            ..translate(p.p.dx, p.p.dy)
+            ..scale(cos(p.t * p.spin * 2).abs().clamp(.15, 1).toDouble(), 1);
+          drawCoin(c, Offset.zero, p.size);
+          c.restore();
+        case Bit.card:
+          c
+            ..save()
+            ..translate(p.p.dx, p.p.dy)
+            ..rotate(p.t * p.spin)
+            ..drawRRect(RRect.fromRectXY(Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 1.4), 2.5, 2.5), fill(Colors.white.withValues(alpha: a)))
+            ..drawRRect(RRect.fromRectXY(Rect.fromCenter(center: Offset.zero, width: p.size * .78, height: p.size * 1.18), 2, 2), fill(col))
+            ..restore();
+        case Bit.petal:
+          final s = sin(p.t * p.spin);
+          c
+            ..save()
+            ..translate(p.p.dx + s * 14, p.p.dy)
+            ..rotate(p.t * p.spin * .5)
+            ..drawOval(Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * .55), fill(col))
+            ..restore();
+        case Bit.snow:
+          drawFlake(c, p.p + Offset(sin(p.t * p.spin) * 10, 0), p.size, col);
+        case Bit.bubble:
+          c
+            ..drawCircle(p.p, p.size, line(col, 1.5))
+            ..drawCircle(p.p - Offset(p.size * .35, p.size * .35), p.size * .25, fill(Colors.white.withValues(alpha: a * .7)));
         case Bit.star:
           c
             ..save()

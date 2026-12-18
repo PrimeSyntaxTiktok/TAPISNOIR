@@ -38,41 +38,52 @@ class CosmeticView extends StatelessWidget {
           child: Text(playerTitle(c.id), style: display(19, color: const Color(0xFFFFE9B8))),
         ),
         CosmeticKind.emote => PaintBox(size * .85, (x, r) => paintEmote(x, r, c.id), id: c.id),
-        CosmeticKind.effect => Icon(
-          switch (c.id) {
-            'stars' => Icons.auto_awesome_rounded,
-            'lightning' => Icons.bolt_rounded,
-            'embers' => Icons.local_fire_department_rounded,
-            'vortex' => Icons.cyclone_rounded,
-            _ => Icons.celebration_rounded,
-          },
-          size: size * .62,
-          color: switch (c.id) {
-            'stars' => C.gold,
-            'lightning' => const Color(0xFF7FD6FF),
-            'embers' => const Color(0xFFFF8A1F),
-            'vortex' => C.violet,
-            _ => C.red,
-          },
-        ),
-        CosmeticKind.banner => Container(
-          width: size * 1.25,
-          height: size * .6,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
-            gradient: LinearGradient(colors: bannerColors[c.id]!),
-            border: Border.all(color: Colors.white24),
-          ),
-        ),
+        CosmeticKind.effect => PaintBox(size * .9, (x, r) => paintVictory(x, r, c.id), id: 'fx.${c.id}'),
+        CosmeticKind.banner => BannerView(c.id, width: size * 1.25, height: size * .6),
       },
     ),
   );
 }
 
+class BannerView extends StatelessWidget {
+  const BannerView(this.id, {super.key, required this.width, required this.height, this.radius = 9, this.child});
+  final String id;
+  final double width, height, radius;
+  final Widget? child;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: CustomPaint(
+      painter: _BannerPainter(id),
+      foregroundPainter: _Rim(radius),
+      child: SizedBox(width: width, height: height, child: child),
+    ),
+  );
+}
+
+class _BannerPainter extends CustomPainter {
+  _BannerPainter(this.id);
+  final String id;
+  @override
+  void paint(Canvas c, Size s) => paintBanner(c, Offset.zero & s, id);
+  @override
+  bool shouldRepaint(_BannerPainter o) => o.id != id;
+}
+
+class _Rim extends CustomPainter {
+  _Rim(this.r);
+  final double r;
+  @override
+  void paint(Canvas c, Size s) => c.drawRRect(RRect.fromRectXY((Offset.zero & s).deflate(.75), r, r), line(Colors.white24, 1.5));
+  @override
+  bool shouldRepaint(_Rim o) => o.r != r;
+}
+
 class _Kinds extends StatelessWidget {
-  const _Kinds(this.v, this.onPick);
+  const _Kinds(this.v, this.onPick, {this.count});
   final CosmeticKind v;
   final void Function(CosmeticKind) onPick;
+  final String Function(CosmeticKind)? count;
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 44,
@@ -87,7 +98,19 @@ class _Kinds extends StatelessWidget {
               pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               color: k == v ? C.blue : C.panel,
               onTap: () => onPick(k),
-              child: Text(kindName(k), style: body(15)),
+              child: Text.rich(
+                TextSpan(
+                  text: kindName(k),
+                  children: [
+                    if (count case final f?)
+                      TextSpan(
+                        text: '  ${f(k)}',
+                        style: body(12.5, color: k == v ? Colors.white70 : C.grey),
+                      ),
+                  ],
+                ),
+                style: body(15),
+              ),
             ),
           ),
       ],
@@ -96,18 +119,79 @@ class _Kinds extends StatelessWidget {
 }
 
 class _Grid extends StatelessWidget {
-  const _Grid(this.l);
+  const _Grid(this.l, {this.width = 165});
   final List<Widget> l;
+  final double width;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, b) {
-      final n = (b.maxWidth / 165).floor().clamp(2, 6);
+      final n = (b.maxWidth / width).floor().clamp(2, 6);
       return Wrap(
         spacing: 9,
         runSpacing: 9,
         children: [for (final w in l) SizedBox(width: (b.maxWidth - 9 * (n - 1) - .5) / n, child: w)],
       );
     },
+  );
+}
+
+bool _visible(Cosmetic c) => app.profile.owned.contains(c.key) || !app.cloud.cosmeticHidden(c.key);
+
+/// Achat avec confirmation ; [price] pour une offre du jour.
+Future<void> buyItem(BuildContext context, Cosmetic c, {int? price}) async {
+  final p = app.profile, cost = price ?? c.price;
+  if (p.owned.contains(c.key)) {
+    if (c.kind != CosmeticKind.emote) equipItem(c);
+    return;
+  }
+  final ok = await popup<bool>(
+    context,
+    width: 330,
+    (x) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CosmeticView(c, size: 170),
+        const SizedBox(height: 12),
+        Text(cosmeticName(c), textAlign: TextAlign.center, style: display(25)),
+        const SizedBox(height: 2),
+        Text('${kindName(c.kind)} · ${tierName(c.tier)}', style: body(14, color: tierColors[c.tier])),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (cost != c.price) ...[_Struck(c.price), const SizedBox(width: 10)],
+            Coins(cost, size: 24),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Btn(
+          p.level < c.level
+              ? '${tr('NIVEAU', 'LEVEL')} ${c.level}'
+              : p.coins < cost
+              ? '${tr('IL MANQUE', 'MISSING')} ${cost - p.coins}'
+              : tr('ACHETER', 'BUY'),
+          p.level < c.level || p.coins < cost ? null : () => Navigator.pop(x, true),
+          color: C.gold,
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final e = app.profile.buy(c, DateTime.now().millisecondsSinceEpoch, price: price);
+  if (e != null) return toast(errText(e), color: C.red);
+  audio.play('coin');
+  if (c.kind != CosmeticKind.emote) app.profile.equip(c, DateTime.now().millisecondsSinceEpoch);
+  app.touchProfile();
+  toast('${cosmeticName(c)} ${tr('ajouté', 'added')}', color: C.green);
+}
+
+class _Struck extends StatelessWidget {
+  const _Struck(this.n);
+  final int n;
+  @override
+  Widget build(BuildContext context) => Text(
+    '$n',
+    style: display(15, color: C.grey).copyWith(decoration: TextDecoration.lineThrough, decorationColor: C.grey, decorationThickness: 2),
   );
 }
 
@@ -120,51 +204,23 @@ class ShopScreen extends StatefulWidget {
 class _ShopScreenState extends State<ShopScreen> {
   CosmeticKind _k = CosmeticKind.back;
 
-  Future<void> _open(Cosmetic c) async {
-    final p = app.profile, owned = p.owned.contains(c.key);
-    if (owned) {
-      if (c.kind != CosmeticKind.emote) equipItem(c);
-      return;
-    }
-    final ok = await popup<bool>(
-      context,
-      width: 330,
-      (x) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CosmeticView(c, size: 170),
-          const SizedBox(height: 12),
-          Text(cosmeticName(c), style: display(25)),
-          Text(kindName(c.kind), style: body(14, color: C.grey)),
-          const SizedBox(height: 14),
-          Coins(c.price, size: 24),
-          const SizedBox(height: 14),
-          Btn(
-            p.level < c.level
-                ? '${tr('NIVEAU', 'LEVEL')} ${c.level}'
-                : p.coins < c.price
-                ? '${tr('IL MANQUE', 'MISSING')} ${c.price - p.coins}'
-                : tr('ACHETER', 'BUY'),
-            p.level < c.level || p.coins < c.price ? null : () => Navigator.pop(x, true),
-            color: C.gold,
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final e = app.profile.buy(c, DateTime.now().millisecondsSinceEpoch);
-    if (e != null) return toast(errText(e), color: C.red);
-    audio.play('coin');
-    if (c.kind != CosmeticKind.emote) app.profile.equip(c, DateTime.now().millisecondsSinceEpoch);
-    app.touchProfile();
-    toast('${cosmeticName(c)} ${tr('ajouté', 'added')}', color: C.green);
+  Widget _footer(Cosmetic c, {int? price}) {
+    final p = app.profile;
+    if (p.owned.contains(c.key)) return Text(_worn(c) ? tr('ÉQUIPÉ', 'EQUIPPED') : tr('POSSÉDÉ', 'OWNED'), style: display(14, color: C.green));
+    if (p.level < c.level) return Text('${tr('NIVEAU', 'LEVEL')} ${c.level}', style: display(14, color: C.grey));
+    if (price == null) return Coins(c.price, size: 16);
+    return Row(mainAxisSize: MainAxisSize.min, children: [_Struck(c.price), const SizedBox(width: 6), Coins(price, size: 16)]);
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: app,
     builder: (context, _) {
-      final p = app.profile;
+      final p = app.profile, offers = dailyOffers(DateTime.now()).where(_visible).toList();
+      final items = [
+        for (final c in cosmetics)
+          if (c.kind == _k && c.price > 0 && _visible(c)) c,
+      ];
       return Screen(
         title: tr('Boutique', 'Shop'),
         maxWidth: pcNav.shown ? 1010 : 640,
@@ -175,21 +231,25 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Kinds(_k, (k) => setState(() => _k = k)),
-            const SizedBox(height: 12),
-            _Grid([
-              for (final c in cosmetics)
-                if (c.kind == _k && c.price > 0 && (p.owned.contains(c.key) || !app.cloud.cosmeticHidden(c.key)))
+            if (offers.isNotEmpty) ...[
+              Section(
+                tr('OFFRES DU JOUR', 'DAILY DEALS'),
+                trailing: Text('-30 %', style: display(16, color: C.red)),
+              ),
+              _Grid(width: 150, [
+                for (final c in offers)
                   _Item(
                     c,
-                    onTap: () => unawaited(_open(c)),
-                    footer: p.owned.contains(c.key)
-                        ? Text(_worn(c) ? tr('ÉQUIPÉ', 'EQUIPPED') : tr('POSSÉDÉ', 'OWNED'), style: display(14, color: C.green))
-                        : p.level < c.level
-                        ? Text('${tr('NIVEAU', 'LEVEL')} ${c.level}', style: display(14, color: C.grey))
-                        : Coins(c.price, size: 16),
+                    onTap: () => unawaited(buyItem(context, c, price: offerPrice(c))),
+                    footer: _footer(c, price: offerPrice(c)),
+                    deal: true,
                   ),
-            ]),
+              ]),
+              const SizedBox(height: 14),
+            ],
+            _Kinds(_k, (k) => setState(() => _k = k)),
+            const SizedBox(height: 12),
+            _Grid([for (final c in items) _Item(c, onTap: () => unawaited(buyItem(context, c)), footer: _footer(c))]),
           ],
         ),
       );
@@ -206,32 +266,58 @@ void equipItem(Cosmetic c) {
 }
 
 class _Item extends StatelessWidget {
-  const _Item(this.c, {required this.onTap, required this.footer});
+  const _Item(this.c, {required this.onTap, required this.footer, this.locked = false, this.deal = false});
   final Cosmetic c;
   final VoidCallback onTap;
   final Widget footer;
+  final bool locked, deal;
   @override
-  Widget build(BuildContext context) => Panel(
-    cut: 14,
-    pad: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-    border: _worn(c) ? C.gold : null,
-    onTap: onTap,
-    child: Column(
-      children: [
-        CosmeticView(c),
-        const SizedBox(height: 8),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(cosmeticName(c), style: body(14.5, w: FontWeight.w800)),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(height: 22, child: Center(child: footer)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final k = tierColors[c.tier];
+    return Panel(
+      cut: 14,
+      pad: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      color: c.tier == 0 ? null : Color.lerp(C.panel, k, .09),
+      border: _worn(c) ? C.green : (c.tier == 0 ? null : k.withValues(alpha: .7)),
+      onTap: onTap,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: k, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  tierName(c.tier).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: body(10.5, color: k, w: FontWeight.w800),
+                ),
+              ),
+              if (deal) Text('-30 %', style: display(12.5, color: C.red)),
+              if (locked) const Icon(Icons.lock_rounded, size: 14, color: C.grey),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Opacity(opacity: locked ? .45 : 1, child: CosmeticView(c)),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(cosmeticName(c), style: body(14.5, w: FontWeight.w800)),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(height: 22, child: Center(child: footer)),
+        ],
+      ),
+    );
+  }
 }
 
-/// Objets possédés, avec aperçu de la table et des cartes en situation.
+/// Tous les objets : ceux possédés s'équipent, les autres s'achètent.
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
   @override
@@ -248,89 +334,125 @@ class _InventoryScreenState extends State<InventoryScreen> with TickerProviderSt
     super.dispose();
   }
 
+  void _tap(Cosmetic c) {
+    if (!app.profile.owned.contains(c.key)) {
+      unawaited(buyItem(context, c));
+      return;
+    }
+    if (c.kind == CosmeticKind.emote) return;
+    equipItem(c);
+    if (c.kind == CosmeticKind.effect) {
+      _fx
+        ..clear()
+        ..victory(c.id, const Size(380, 230));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: app,
     builder: (context, _) {
       final p = app.profile, e = p.equipped;
+      String count(CosmeticKind k) {
+        final l = cosmetics.where((c) => c.kind == k && _visible(c));
+        return '${l.where((c) => p.owned.contains(c.key)).length}/${l.length}';
+      }
+
+      final items = [
+        for (final c in cosmetics)
+          if (c.kind == _k && _visible(c)) c,
+      ]..sort((a, b) => (p.owned.contains(a.key) ? 0 : 1).compareTo(p.owned.contains(b.key) ? 0 : 1));
       return Screen(
         title: 'Style',
         maxWidth: pcNav.shown ? 1010 : 640,
-        actions: [IconBtn(Icons.storefront_rounded, () => go(context, const ShopScreen()), label: tr('Boutique', 'Shop'))],
+        actions: [
+          Coins(p.coins, size: 19),
+          IconBtn(Icons.storefront_rounded, () => go(context, const ShopScreen()), label: tr('Boutique', 'Shop')),
+        ],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: SizedBox(
-                height: 210,
+                height: 230,
                 child: LayoutBuilder(
-                  builder: (_, b) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      TableBackground(e['table']!),
-                      Align(
-                        alignment: const Alignment(.75, 0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CardView(width: 84, back: e['back']!),
-                            const SizedBox(width: 10),
-                            const CardView(card: GameCard.number(0, Suit.blue, 7), width: 84),
-                          ],
+                  builder: (_, b) {
+                    final w = min(260.0, b.maxWidth * .52);
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        TableBackground(e['table']!),
+                        Align(
+                          alignment: const Alignment(.82, 0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CardView(width: b.maxWidth < 420 ? 62 : 84, back: e['back']!),
+                              const SizedBox(width: 8),
+                              CardView(card: const GameCard.number(0, Suit.blue, 7), width: b.maxWidth < 420 ? 62 : 84),
+                            ],
+                          ),
                         ),
-                      ),
-                      Positioned(
-                        left: 12,
-                        top: 0,
-                        bottom: 0,
-                        width: max(80, b.maxWidth * .5 - 60),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AvatarView(e['avatar']!, frame: e['frame']!, size: 78),
-                            const SizedBox(height: 8),
-                            Column(
-                              children: [
-                                Text(
-                                  p.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: body(15, w: FontWeight.w800),
-                                ),
-                                Text(playerTitle(e['title']!), style: body(13, color: const Color(0xFFFFE9B8))),
-                              ],
+                        Positioned(
+                          left: 14,
+                          top: 0,
+                          bottom: 0,
+                          width: w,
+                          child: Center(
+                            child: BannerView(
+                              e['banner']!,
+                              width: w,
+                              height: 170,
+                              radius: 14,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AvatarView(e['avatar']!, frame: e['frame']!, size: 82),
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    child: Text(
+                                      p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: body(15.5, w: FontWeight.w800).copyWith(shadows: const [Shadow(blurRadius: 6)]),
+                                    ),
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      playerTitle(e['title']!),
+                                      style: body(13, color: const Color(0xFFFFE9B8)).copyWith(shadows: const [Shadow(blurRadius: 6)]),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      FxLayer(_fx),
-                    ],
-                  ),
+                        FxLayer(_fx),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
             const SizedBox(height: 12),
-            _Kinds(_k, (k) => setState(() => _k = k)),
+            _Kinds(_k, (k) => setState(() => _k = k), count: count),
             const SizedBox(height: 12),
             _Grid([
-              for (final c in cosmetics)
-                if (c.kind == _k && p.owned.contains(c.key))
-                  _Item(
-                    c,
-                    onTap: () {
-                      if (c.kind == CosmeticKind.emote) return;
-                      equipItem(c);
-                      if (c.kind == CosmeticKind.effect) {
-                        _fx
-                          ..clear()
-                          ..victory(c.id, const Size(380, 210));
-                      }
-                    },
-                    footer: c.kind == CosmeticKind.emote || _worn(c)
-                        ? const Icon(Icons.check_circle_rounded, size: 20, color: C.green)
-                        : Text(tr('ÉQUIPER', 'EQUIP'), style: display(14, color: C.blue)),
-                  ),
+              for (final c in items)
+                _Item(
+                  c,
+                  locked: !p.owned.contains(c.key),
+                  onTap: () => _tap(c),
+                  footer: !p.owned.contains(c.key)
+                      ? (p.level < c.level ? Text('${tr('NIVEAU', 'LEVEL')} ${c.level}', style: display(14, color: C.grey)) : Coins(c.price, size: 16))
+                      : c.kind == CosmeticKind.emote || _worn(c)
+                      ? const Icon(Icons.check_circle_rounded, size: 20, color: C.green)
+                      : Text(tr('ÉQUIPER', 'EQUIP'), style: display(14, color: C.blue)),
+                ),
             ]),
           ],
         ),

@@ -82,6 +82,7 @@ class PresidentEngine extends TableGame {
     _emit(GameEvent('play', player: p, n: cards.length, cards: cards));
     if (cards.length == 4 && _rule(HouseRule.revolution)) {
       s.revolutionUntil = s.revolution ? 0 : 1 << 30;
+      me.bump('revolutions');
       _emit(GameEvent('event', player: p, key: 'revolution'));
     }
     if (me.hand.isEmpty) {

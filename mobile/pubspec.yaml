@@ -1,7 +1,7 @@
 name: card_chaos
 description: "CARD CHAOS, une carte peut tout changer."
 publish_to: none
-version: 2.0.1+5
+version: 2.1.0+6
 
 environment:
   sdk: ^3.14.3

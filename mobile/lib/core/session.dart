@@ -271,7 +271,7 @@ class GameSession extends ChangeNotifier {
 /// Recherche automatique : rejoint le salon compatible le plus rempli, sinon en ouvre un.
 Future<GameSession> quickMatch({required bool ranked, GameMode mode = GameMode.quinze}) async {
   final l = await OnlineLink.browse(app.cloud.fb);
-  for (final r in l.where((r) => r.ranked == ranked && r.players < r.seats && (ranked || r.mode == mode.name)).take(4)) {
+  for (final r in l.where((r) => r.ranked == ranked && r.players < r.seats && r.mode == mode.name).take(4)) {
     try {
       final s = await GameSession.joinOnline(r.code);
       if (s.client.member(s.client.myId)?.spectator ?? true) {

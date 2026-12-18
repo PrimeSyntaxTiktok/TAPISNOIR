@@ -1010,7 +1010,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   bool get _tight => const {Game.president, Game.huit, Game.menteur}.contains(_v?.game);
 
-  int get _giveCount => _v!.exchanges.where((e) => e[0] == _v!.me).firstOrNull?[2] ?? 1;
+  int get _giveCount => _v!.exchanges.where((e) => e[0] == _v!.me && e.length > 2).firstOrNull?[2] ?? 1;
 
   void _give() {
     final l = _selected;

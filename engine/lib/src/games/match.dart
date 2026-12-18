@@ -66,6 +66,9 @@ class MatchEngine extends TableGame {
       s.discard.addAll(s.pile.removeAt(0));
     }
     if (e.draw > 0) me.bump('attacks');
+    if (e.draw > 0 && s.debt > 0) me.bump('stacks');
+    if (e.draw >= 6) me.bump('bigPlus');
+    if (e.draw >= 15) me.bump('plus15');
     if (e.draw > 0 || e.skip || e.turn || e.wild || e.again) me.bump('powers');
     _emit(GameEvent('play', player: p, n: 1, cards: cards, key: e.wild ? '${s.asked}' : null));
     if (e.draw > 0) {

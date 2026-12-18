@@ -17,6 +17,7 @@ import '../game/game_screen.dart';
 import '../ui/art.dart';
 import '../ui/cards.dart';
 import '../ui/labels.dart';
+import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'account.dart';
 import 'cup.dart';
@@ -373,13 +374,14 @@ RulesConfig lastConfig(String key) {
 }
 
 class OfflineScreen extends StatefulWidget {
-  const OfflineScreen({super.key});
+  const OfflineScreen({super.key, this.mode});
+  final GameMode? mode;
   @override
   State<OfflineScreen> createState() => _OfflineScreenState();
 }
 
 class _OfflineScreenState extends State<OfflineScreen> {
-  late RulesConfig _c = lastConfig('off');
+  late RulesConfig _c = widget.mode == null ? lastConfig('off') : RulesConfig.preset(widget.mode!, botLevel: lastConfig('off').botLevel);
   bool _busy = false;
 
   Future<void> _start() async {
@@ -419,13 +421,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
 // ------------------------------------------------------------------ Partie privée
 
 class CreateRoomScreen extends StatefulWidget {
-  const CreateRoomScreen({super.key});
+  const CreateRoomScreen({super.key, this.mode});
+  final GameMode? mode;
   @override
   State<CreateRoomScreen> createState() => _CreateRoomScreenState();
 }
 
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
-  late RulesConfig _c = lastConfig('room');
+  late RulesConfig _c = widget.mode == null ? lastConfig('room') : RulesConfig.preset(widget.mode!, botLevel: lastConfig('room').botLevel);
   bool _lan = false, _public = false;
 
   Future<void> _create() async {
@@ -464,7 +467,231 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   );
 }
 
-// ------------------------------------------------------------------ En ligne
+// ------------------------------------------------------------------ Jouer
+
+/// Salons publics rechargés toutes les 12 secondes.
+mixin _Rooms<T extends StatefulWidget> on State<T> {
+  List<LobbyInfo>? rooms;
+  String err = '';
+  Timer? _timer;
+
+  void startRooms() {
+    unawaited(load());
+    _timer = Timer.periodic(const Duration(seconds: 12), (_) => unawaited(load()));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    if (!app.cloud.online || session != null) return;
+    try {
+      final l = await OnlineLink.browse(app.cloud.fb);
+      if (mounted) {
+        setState(() {
+          rooms = l.where((r) => !app.cloud.modeDisabled(r.mode)).toList();
+          err = '';
+        });
+      }
+    } on FirebaseFailure catch (e) {
+      if (mounted) setState(() => err = e.code);
+    }
+  }
+
+  List<Widget> roomList(List<LobbyInfo> l, {String empty = ''}) {
+    if (!app.cloud.online) {
+      return [
+        Panel(
+          child: Column(
+            children: [
+              Text(
+                cloudText(),
+                textAlign: TextAlign.center,
+                style: body(15, color: C.grey),
+              ),
+              const SizedBox(height: 12),
+              Btn(tr('SE CONNECTER', 'CONNECT'), () async {
+                if (await needOnline(context)) unawaited(load());
+              }, busy: app.cloud.state == CloudState.connecting),
+            ],
+          ),
+        ),
+      ];
+    }
+    if (rooms == null && err.isEmpty) {
+      return [
+        const Padding(
+          padding: EdgeInsets.all(30),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+    if (err.isNotEmpty) return [Empty(Icons.wifi_off_rounded, errText(err))];
+    if (l.isEmpty) return [Empty(Icons.meeting_room_rounded, empty.isEmpty ? tr('Aucun salon ouvert', 'No open rooms') : empty)];
+    return [for (final r in l) RoomTile(r.host, r.mode, r.players, r.seats, () => unawaited(joinRoom(context, r.code)), ranked: r.ranked)];
+  }
+}
+
+enum _Go { quick, ranked, create, join, offline }
+
+Future<void> _launch(BuildContext context, Game g, VoidCallback reload) async {
+  final r = await popup<(_Go, GameMode)>(context, width: 460, (_) => _GameSheet(g));
+  if (r == null || !context.mounted) return;
+  final (a, m) = r;
+  switch (a) {
+    case _Go.create:
+      await go(context, CreateRoomScreen(mode: m));
+    case _Go.join:
+      await go(context, RoomsScreen(game: g));
+    case _Go.offline:
+      await go(context, OfflineScreen(mode: m));
+    case _Go.quick || _Go.ranked:
+      if (!await needOnline(context) || !context.mounted) return;
+      await openRoom(context, () => quickMatch(ranked: a == _Go.ranked, mode: m));
+  }
+  reload();
+}
+
+class _GameSheet extends StatefulWidget {
+  const _GameSheet(this.g);
+  final Game g;
+  @override
+  State<_GameSheet> createState() => _GameSheetState();
+}
+
+class _GameSheetState extends State<_GameSheet> {
+  late final List<GameMode> _variants = [
+    for (final m in modesOf(widget.g))
+      if (m != GameMode.custom && m != GameMode.tournament && !app.cloud.modeDisabled(m.name)) m,
+  ];
+  late GameMode _m = _variants.firstOrNull ?? modesOf(widget.g).first;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g, k = gameColor(g), d = Division.of(app.profile.rating);
+    void pick(_Go a) => Navigator.pop(context, (a, _m));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            PaintBox(68, (c, r) => paintGame(c, r, g), id: 'g${g.name}'),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(gameName(g), style: display(30)),
+                  ),
+                  Text(
+                    gameText(g),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: body(13.5, color: C.grey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (_variants.length > 1) ...[
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final m in _variants)
+                Panel(
+                  cut: 9,
+                  pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: m == _m ? shade(k, -.35) : C.panel2,
+                  border: m == _m ? k : null,
+                  onTap: () => setState(() => _m = m),
+                  child: Text(modeName(m), style: body(14)),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: Btn(tr('RAPIDE', 'QUICK'), () => pick(_Go.quick), icon: Icons.bolt_rounded, color: C.red, height: 64, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Btn(tr('CLASSÉE', 'RANKED'), () => pick(_Go.ranked), paint: (c, r) => paintDivision(c, r, d.index), color: const Color(0xFF3A49A8), height: 64, size: 19),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Btn(tr('CRÉER', 'CREATE'), () => pick(_Go.create), icon: Icons.add_rounded, color: C.violet, height: 56, size: 17),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Btn(tr('REJOINDRE', 'JOIN'), () => pick(_Go.join), icon: Icons.login_rounded, height: 56, size: 17)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Btn(tr('CONTRE DES BOTS', 'VS BOTS'), () => pick(_Go.offline), icon: Icons.smart_toy_rounded, color: const Color(0xFF12976A), height: 50, size: 16),
+      ],
+    );
+  }
+}
+
+class _GameTile extends StatelessWidget {
+  const _GameTile(this.g, this.open, this.onTap);
+  final Game g;
+  final int open;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final k = gameColor(g);
+    return Panel(
+      cut: 16,
+      pad: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+      color: Color.lerp(C.panel, k, .16),
+      border: k.withValues(alpha: .55),
+      onTap: onTap,
+      child: SizedBox(
+        height: 138,
+        child: Column(
+          children: [
+            PaintBox(58, (c, r) => paintGame(c, r, g), id: 'g${g.name}'),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(gameName(g), style: display(20)),
+            ),
+            const SizedBox(height: 3),
+            Expanded(
+              child: Text(
+                gameText(g),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: body(12, color: C.grey),
+              ),
+            ),
+            if (open > 0)
+              Text(
+                '$open ${tr(open > 1 ? 'salons' : 'salon', open > 1 ? 'rooms' : 'room')}',
+                style: body(12, color: C.green, w: FontWeight.w800),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class OnlineScreen extends StatefulWidget {
   const OnlineScreen({super.key});
@@ -472,169 +699,187 @@ class OnlineScreen extends StatefulWidget {
   State<OnlineScreen> createState() => _OnlineScreenState();
 }
 
-class _OnlineScreenState extends State<OnlineScreen> {
-  List<LobbyInfo>? _rooms;
-  String _q = '', _err = '';
-  GameMode? _mode;
+class _OnlineScreenState extends State<OnlineScreen> with _Rooms<OnlineScreen> {
+  String _q = '';
   bool _free = true;
-  Timer? _t;
   final _ctrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
-    _t = Timer.periodic(const Duration(seconds: 12), (_) => unawaited(_load()));
+    startRooms();
   }
 
   @override
   void dispose() {
-    _t?.cancel();
     _ctrl.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    if (!app.cloud.online || session != null) return;
-    try {
-      final l = await OnlineLink.browse(app.cloud.fb);
-      if (mounted) {
-        setState(() {
-          _rooms = l.where((r) => !app.cloud.modeDisabled(r.mode)).toList();
-          _err = '';
-        });
-      }
-    } on FirebaseFailure catch (e) {
-      if (mounted) setState(() => _err = e.code);
-    }
-  }
+  List<LobbyInfo> _match(String q) => [
+    for (final r in rooms ?? const <LobbyInfo>[])
+      if (r.host.toLowerCase().contains(q.toLowerCase()) || r.code.toLowerCase() == q.toLowerCase()) r,
+  ];
 
-  Future<void> _quick({required bool ranked}) async {
-    var mode = GameMode.quinze;
-    if (!ranked) {
-      final m = await popup<GameMode>(
-        context,
-        width: 460,
-        (x) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(tr('Quel mode ?', 'Which mode?'), style: display(23)),
-            const SizedBox(height: 12),
-            ModePicker(
-              GameMode.quinze,
-              (m) => Navigator.pop(x, m),
-              modes: [
-                for (final m in GameMode.values)
-                  if (m != GameMode.custom && m != GameMode.tournament) m,
-              ],
-            ),
-          ],
-        ),
-      );
-      if (m == null) return;
-      mode = m;
+  void _submit(String v) {
+    final s = v.trim();
+    if (s.isEmpty) return;
+    final code = roomCodeOf(s), l = _match(s);
+    if (l.isNotEmpty && (code == null || l.first.code == code)) {
+      unawaited(joinRoom(context, l.first.code));
+    } else if (code != null) {
+      unawaited(joinRoom(context, code));
+    } else {
+      toast(tr('Aucun salon trouvé.', 'No room found.'), color: C.red);
     }
-    if (!mounted || !await needOnline(context) || !mounted) return;
-    await openRoom(context, () => quickMatch(ranked: ranked, mode: mode));
-    unawaited(_load());
   }
 
   @override
   Widget build(BuildContext context) => Screen(
-    title: tr('Jouer en ligne', 'Play online'),
-    actions: [IconBtn(Icons.refresh_rounded, _load, label: tr('Actualiser', 'Refresh'))],
+    title: tr('Jouer', 'Play'),
+    actions: [
+      IconBtn(Icons.qr_code_scanner_rounded, () => go(context, const JoinScreen()), label: tr('Code ou Wi-Fi', 'Code or Wi-Fi')),
+      IconBtn(Icons.refresh_rounded, load, label: tr('Actualiser', 'Refresh')),
+    ],
+    maxWidth: pcNav.shown ? 1010 : 640,
     child: ListenableBuilder(
       listenable: app.cloud,
       builder: (context, _) {
-        final p = app.profile, d = Division.of(p.rating), q = _q.toLowerCase();
-        final rooms = (_rooms ?? const [])
-            .where(
-              (r) =>
-                  (!_free || r.players < r.seats) &&
-                  (_mode == null || GameMode.values.asNameMap()[r.mode]?.game == _mode!.game) &&
-                  (q.isEmpty || r.host.toLowerCase().contains(q) || r.code.toLowerCase() == q),
-            )
-            .toList();
+        final q = _q, code = q.isEmpty ? null : roomCodeOf(q), found = q.isEmpty ? const <LobbyInfo>[] : _match(q);
+        final games = [
+          for (final g in Game.values)
+            if (modesOf(g).any((m) => !app.cloud.modeDisabled(m.name))) g,
+        ];
+        final open = <Game, int>{};
+        for (final r in rooms ?? const <LobbyInfo>[]) {
+          final g = GameMode.values.asNameMap()[r.mode]?.game;
+          if (g != null && r.players < r.seats) open[g] = (open[g] ?? 0) + 1;
+        }
+        final list = [
+          for (final r in rooms ?? const <LobbyInfo>[])
+            if (!_free || r.players < r.seats) r,
+        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Btn(tr('PARTIE RAPIDE', 'QUICK GAME'), () => _quick(ranked: false), icon: Icons.bolt_rounded, size: 26, height: 72, color: C.red),
-            const SizedBox(height: 10),
-            Btn(
-              tr('CLASSÉE', 'RANKED'),
-              () => _quick(ranked: true),
-              paint: (c, r) => paintDivision(c, r, d.index),
-              sub: '${divisionNames(app.settings.lang)[d.index]} · ${p.rating}',
-              size: 22,
-              height: 68,
-              color: const Color(0xFF3A49A8),
-            ),
-            const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(child: Btn(tr('CRÉER', 'CREATE'), () => go(context, const CreateRoomScreen()), color: C.violet)),
+                Expanded(
+                  child: Field(_ctrl, tr('Hôte ou code', 'Host or code'), icon: Icons.search_rounded, max: 16, onChanged: (v) => setState(() => _q = v.trim()), onSubmit: _submit),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: Btn(tr('REJOINDRE', 'JOIN'), () => go(context, const JoinScreen()))),
+                IconBtn(Icons.arrow_forward_rounded, () => _submit(_ctrl.text), label: tr('Rejoindre', 'Join'), size: 52),
               ],
             ),
-            Section(tr('SALONS PUBLICS', 'PUBLIC ROOMS')),
-            if (!app.cloud.online)
-              Panel(
-                child: Column(
-                  children: [
-                    Text(
-                      cloudText(),
-                      textAlign: TextAlign.center,
-                      style: body(15, color: C.grey),
+            if (q.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              if (code != null && !found.any((r) => r.code == code))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Panel(
+                    cut: 12,
+                    pad: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: C.blue,
+                    onTap: () => unawaited(joinRoom(context, code)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.vpn_key_rounded, color: C.blue),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(tr('Salon', 'Room'), style: body(16, w: FontWeight.w800)),
+                        ),
+                        Text(code, style: display(20, spacing: 3)),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.chevron_right_rounded, color: C.grey),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    Btn(tr('SE CONNECTER', 'CONNECT'), () async {
-                      if (await needOnline(context)) unawaited(_load());
-                    }, busy: app.cloud.state == CloudState.connecting),
-                  ],
+                  ),
                 ),
-              )
-            else ...[
-              Field(_ctrl, tr('Hôte ou code', 'Host or code'), icon: Icons.search_rounded, max: 16, onChanged: (v) => setState(() => _q = v.trim())),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 42,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _chip(tr('Places libres', 'Free seats'), _free, () => setState(() => _free = !_free)),
-                    for (final g in Game.values)
-                      if (modesOf(g).first case final m) _chip(gameName(g), _mode?.game == g, () => setState(() => _mode = _mode?.game == g ? null : m)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (_rooms == null && _err.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_err.isNotEmpty)
-                Empty(Icons.wifi_off_rounded, errText(_err))
-              else if (rooms.isEmpty)
-                Empty(Icons.meeting_room_rounded, tr('Aucun salon ouvert', 'No open rooms'))
-              else
-                for (final r in rooms) RoomTile(r.host, r.mode, r.players, r.seats, () => unawaited(joinRoom(context, r.code)), ranked: r.ranked),
+              ...roomList(found, empty: tr('Aucun hôte trouvé', 'No host found')),
             ],
+            Section(tr('LES JEUX', 'GAMES')),
+            LayoutBuilder(
+              builder: (_, b) {
+                final n = b.maxWidth >= 760 ? 4 : (b.maxWidth >= 430 ? 3 : 2), w = (b.maxWidth - 10 * (n - 1) - .5) / n;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [for (final g in games) SizedBox(width: w, child: _GameTile(g, open[g] ?? 0, () => unawaited(_launch(context, g, () => unawaited(load())))))],
+                );
+              },
+            ),
+            Section(
+              tr('SALONS PUBLICS', 'PUBLIC ROOMS'),
+              trailing: app.cloud.online
+                  ? Panel(
+                      cut: 9,
+                      pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      color: _free ? C.blue : C.panel,
+                      onTap: () => setState(() => _free = !_free),
+                      child: Text(tr('Places libres', 'Free seats'), style: body(13.5)),
+                    )
+                  : null,
+            ),
+            ...roomList(list),
           ],
         );
       },
     ),
   );
+}
 
-  Widget _chip(String t, bool on, VoidCallback f) => Padding(
-    padding: const EdgeInsets.only(right: 7),
-    child: Panel(
-      cut: 9,
-      pad: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-      color: on ? C.blue : C.panel,
-      onTap: f,
-      child: Text(t, style: body(14)),
+/// Salons publics d'un jeu.
+class RoomsScreen extends StatefulWidget {
+  const RoomsScreen({super.key, required this.game});
+  final Game game;
+  @override
+  State<RoomsScreen> createState() => _RoomsScreenState();
+}
+
+class _RoomsScreenState extends State<RoomsScreen> with _Rooms<RoomsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    startRooms();
+  }
+
+  @override
+  Widget build(BuildContext context) => Screen(
+    title: gameName(widget.game),
+    actions: [IconBtn(Icons.refresh_rounded, load, label: tr('Actualiser', 'Refresh'))],
+    child: ListenableBuilder(
+      listenable: app.cloud,
+      builder: (context, _) {
+        final l = [
+          for (final r in rooms ?? const <LobbyInfo>[])
+            if (GameMode.values.asNameMap()[r.mode]?.game == widget.game) r,
+        ]..sort((a, b) => (b.players < b.seats ? 1 : 0).compareTo(a.players < a.seats ? 1 : 0));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Btn(tr('CODE', 'CODE'), () => go(context, const JoinScreen()), icon: Icons.vpn_key_rounded, color: C.panel2, height: 52, size: 16),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Btn(
+                    tr('CRÉER', 'CREATE'),
+                    () => go(context, CreateRoomScreen(mode: modesOf(widget.game).first)),
+                    icon: Icons.add_rounded,
+                    color: C.violet,
+                    height: 52,
+                    size: 16,
+                  ),
+                ),
+              ],
+            ),
+            Section(tr('SALONS PUBLICS', 'PUBLIC ROOMS')),
+            ...roomList(l),
+          ],
+        );
+      },
     ),
   );
 }

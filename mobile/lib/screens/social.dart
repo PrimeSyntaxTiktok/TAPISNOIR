@@ -383,9 +383,9 @@ class ProfileCard extends StatelessWidget {
   final double? xp;
   @override
   Widget build(BuildContext context) {
-    final b = bannerColors[banner] ?? bannerColors['night']!, d = Division.of(rating);
+    final d = Division.of(rating);
     return CustomPaint(
-      painter: _Banner(b),
+      painter: _Banner(banner),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -427,26 +427,22 @@ class ProfileCard extends StatelessWidget {
 }
 
 class _Banner extends CustomPainter {
-  _Banner(this.k);
-  final List<Color> k;
+  _Banner(this.id);
+  final String id;
   @override
   void paint(Canvas c, Size s) {
     final r = Offset.zero & s, p = shard(r, 20);
     c
-      ..drawPath(p, grad(r, k))
       ..save()
       ..clipPath(p);
-    for (var i = 0; i < 4; i++) {
-      final x = s.width * (.45 + i * .17);
-      c.drawPath(Path()..addPolygon([Offset(x, 0), Offset(x + 26, 0), Offset(x - 34, s.height), Offset(x - 60, s.height)], true), fill(Colors.white.withValues(alpha: .06)));
-    }
+    paintBanner(c, r, id);
     c
       ..restore()
       ..drawPath(shard(r.deflate(1), 20), line(Colors.white24, 2));
   }
 
   @override
-  bool shouldRepaint(_Banner o) => o.k != k;
+  bool shouldRepaint(_Banner o) => o.id != id;
 }
 
 class StatGrid extends StatelessWidget {

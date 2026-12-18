@@ -170,7 +170,22 @@ const Map<String, List<Color>> _backs = {
   'ice': [Color(0xFFBDEBFF), Color(0xFF2B78C9), Colors.white], 'fire': [Color(0xFFFF8A1F), Color(0xFF7A0F14), C.gold],
   'cyber': [Color(0xFF062B33), Color(0xFF020B12), Color(0xFF2BFFB0)], 'galaxy': [Color(0xFF4A1D8C), Color(0xFF070418), Color(0xFFFF8BE0)],
   'holo': [Color(0xFF8FE9FF), Color(0xFFC78BFF), Colors.white], 'gold': [Color(0xFFFFE9A8), Color(0xFFB8741A), Color(0xFF5A3200)],
+  'chess': [Color(0xFF2A2A30), Color(0xFF0B0B0E), Color(0xFFEDE6D6)], 'tartan': [Color(0xFF9A1A28), Color(0xFF3A060C), Color(0xFFF2C552)],
+  'velvet': [Color(0xFF7A0F2A), Color(0xFF2A0410), C.gold], 'sunburst': [Color(0xFFFFB020), Color(0xFF8A2A00), Colors.white],
+  'honeycomb': [Color(0xFFF2B430), Color(0xFF6A3A00), Color(0xFFFFF0B0)], 'deco': [Color(0xFF0E2A2A), Color(0xFF030B0B), Color(0xFFE0B65A)],
+  'waves': [Color(0xFF1A4F9C), Color(0xFF07173A), Color(0xFFBFE6FF)], 'sakura': [Color(0xFFFFD0E0), Color(0xFFB0407A), Colors.white],
+  'guilloche': [Color(0xFF1B3A5C), Color(0xFF06111E), Color(0xFFBFD8FF)], 'scales': [Color(0xFF0F5A3A), Color(0xFF031A10), Color(0xFF6BFFB8)],
+  'pearl': [Color(0xFFF4F0FF), Color(0xFFB9B0D8), Color(0xFF8A7FC0)], 'emerald': [Color(0xFF1FD08A), Color(0xFF033A22), Color(0xFFB8FFE0)],
+  'ruby': [Color(0xFFFF3B5C), Color(0xFF4A0010), Color(0xFFFFC2CF)], 'sapphire': [Color(0xFF3A7BFF), Color(0xFF06134A), Color(0xFFC2D8FF)],
+  'aurora': [Color(0xFF0B2A3A), Color(0xFF030812), Color(0xFF5CFFC8)], 'obsidian': [Color(0xFF22222A), Color(0xFF000000), Color(0xFFB05CFF)],
+  'diamond': [Color(0xFFF2FAFF), Color(0xFF9AB8E0), Colors.white],
 };
+
+/// Dos historiques : tourbillon au centre. Les autres portent le pique doré.
+const Set<String> _vortexBacks = {'neon', 'carbon', 'royal', 'ice', 'fire', 'cyber', 'galaxy', 'holo', 'gold'};
+const Set<String> _lightBacks = {'ice', 'holo', 'pearl', 'diamond', 'sakura', 'sunburst', 'honeycomb'};
+
+const Offset _mid = Offset(126, 180);
 
 void paintBack(Canvas c, String id) {
   final b = _backs[id] ?? _backs['classic']!, k = b[2], full = _outer.outerRect, rng = Random(id.hashCode & 0xffff);
@@ -181,6 +196,125 @@ void paintBack(Canvas c, String id) {
     ..clipRRect(_outer.deflate(9));
   final thin = line(k.withValues(alpha: .35), 2.5);
   switch (id) {
+    case 'chess':
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 11; x++) {
+          if ((x + y).isEven) c.drawRect(Rect.fromLTWH(x * 24.0, y * 24.0, 24, 24), fill(k.withValues(alpha: .12)));
+        }
+      }
+    case 'tartan':
+      for (var i = 0; i < 12; i++) {
+        final w = i % 3 == 0 ? 14.0 : 5.0, col = i % 3 == 0 ? const Color(0x730E2A1C) : k.withValues(alpha: .3);
+        c
+          ..drawRect(Rect.fromLTWH(i * 24.0, 0, w, _h), fill(col))
+          ..drawRect(Rect.fromLTWH(0, i * 32.0, _w, w), fill(col));
+      }
+    case 'velvet':
+      for (var i = -12; i < 22; i++) {
+        c
+          ..drawLine(Offset(i * 30.0, 0), Offset(i * 30.0 + 360, _h), line(Colors.black.withValues(alpha: .35), 2))
+          ..drawLine(Offset(i * 30.0, 0), Offset(i * 30.0 - 360, _h), line(Colors.black.withValues(alpha: .35), 2));
+      }
+      for (var y = 0; y < 25; y++) {
+        for (var x = 0; x < 18; x++) {
+          if ((x + y).isEven) c.drawCircle(Offset(x * 15.0, y * 15.0), 2.4, fill(k.withValues(alpha: .7)));
+        }
+      }
+    case 'sunburst':
+      for (var i = 0; i < 36; i += 2) {
+        final a = i * pi / 18, e = (i + 1) * pi / 18;
+        c.drawPath(Path()..addPolygon([_mid, _mid + Offset(cos(a), sin(a)) * 400, _mid + Offset(cos(e), sin(e)) * 400], true), fill(k.withValues(alpha: .16)));
+      }
+    case 'honeycomb':
+      for (var y = -1; y < 17; y++) {
+        for (var x = -1; x < 11; x++) {
+          final o = Offset(x * 27.7 + (y.isOdd ? 13.9 : 0), y * 24.0);
+          c.drawPath(Path()..addPolygon([for (var j = 0; j < 6; j++) o + Offset(cos(j * pi / 3 + pi / 6), sin(j * pi / 3 + pi / 6)) * 15], true), line(k.withValues(alpha: .4), 2));
+        }
+      }
+    case 'deco':
+      for (var y = 0; y < 12; y++) {
+        for (var x = -1; x < 7; x++) {
+          final o = Offset(x * 44.0 + (y.isOdd ? 22 : 0), y * 34.0 + 24), q = Rect.fromCircle(center: o, radius: 22);
+          c.drawArc(q, pi, pi, true, fill(Color.lerp(b[0], b[1], y / 12)!));
+          for (var r = 22.0; r > 4; r -= 6) {
+            c.drawArc(Rect.fromCircle(center: o, radius: r), pi, pi, false, line(k.withValues(alpha: .55), 1.6));
+          }
+        }
+      }
+    case 'waves' || 'scales':
+      final sc = id == 'scales';
+      for (var j = 0; j < 26; j++) {
+        final y = sc ? 25 - j : j;
+        for (var x = -1; x < 10; x++) {
+          final o = Offset(x * 32.0 + (y.isOdd ? 16 : 0), y * 16.0 - 8);
+          c.drawCircle(o, 21, fill(Color.lerp(b[0], b[1], y / 26)!));
+          if (sc) {
+            c
+              ..drawCircle(o, 21, line(k.withValues(alpha: .55), 2))
+              ..drawArc(Rect.fromCircle(center: o.translate(0, 4), radius: 13), .5, pi - 1, false, line(Colors.white.withValues(alpha: .14), 3));
+          } else {
+            for (var r = 21.0; r > 3; r -= 5) {
+              c.drawCircle(o, r, line(k.withValues(alpha: .45), 1.6));
+            }
+          }
+        }
+      }
+    case 'sakura':
+      for (var i = 0; i < 30; i++) {
+        final o = Offset(rng.nextDouble() * _w, rng.nextDouble() * _h), s = 6 + rng.nextDouble() * 10, a = rng.nextDouble() * pi;
+        for (var j = 0; j < 5; j++) {
+          final d = a + j * 2 * pi / 5;
+          c.drawOval(Rect.fromCenter(center: o + Offset(cos(d), sin(d)) * s * .8, width: s, height: s), fill((j.isEven ? Colors.white : const Color(0xFFFF9EC4)).withValues(alpha: .55)));
+        }
+        c.drawCircle(o, s * .3, fill(const Color(0xCCFFE08A)));
+      }
+    case 'guilloche':
+      for (var i = 0; i < 36; i++) {
+        final d = Offset(cos(i * pi / 18), sin(i * pi / 18));
+        c
+          ..drawCircle(_mid + d * 60, 90, line(k.withValues(alpha: .2), 1.2))
+          ..drawCircle(_mid + d * 150, 40, line(k.withValues(alpha: .16), 1));
+      }
+    case 'pearl':
+      for (var i = 0; i < 14; i++) {
+        c.drawCircle(_mid, 20.0 + i * 18, line(const [Color(0xFFFFC2E0), Color(0xFFBFE6FF), Color(0xFFFFF0B0)][i % 3].withValues(alpha: .6), 6));
+      }
+    case 'emerald' || 'ruby' || 'sapphire' || 'diamond':
+      for (var i = 0; i < 16; i++) {
+        final a = i * pi / 8, e = (i + 1) * pi / 8;
+        c.drawPath(
+          Path()..addPolygon([_mid, _mid + Offset(cos(a), sin(a)) * 260, _mid + Offset(cos(e), sin(e)) * 260], true),
+          fill((i.isEven ? Colors.white : Colors.black).withValues(alpha: i.isEven ? .12 : .16)),
+        );
+      }
+      for (var r = 95.0; r < 300; r += 55) {
+        c.drawPath(Path()..addPolygon([for (var j = 0; j < 8; j++) _mid + Offset(cos(j * pi / 4 + pi / 8), sin(j * pi / 4 + pi / 8)) * r], true), line(k.withValues(alpha: .35), 2));
+      }
+      if (id == 'diamond') {
+        for (var i = 0; i < 16; i++) {
+          paintSparkle(c, Offset(rng.nextDouble() * _w, rng.nextDouble() * _h), 4 + rng.nextDouble() * 9, Colors.white.withValues(alpha: .9));
+        }
+      }
+    case 'aurora':
+      for (var i = 0; i < 90; i++) {
+        c.drawCircle(Offset(rng.nextDouble() * _w, rng.nextDouble() * _h), .5 + rng.nextDouble() * 1.4, fill(Colors.white.withValues(alpha: .25 + rng.nextDouble() * .6)));
+      }
+      for (var j = 0; j < 4; j++) {
+        final y0 = 50.0 + j * 75, p = Path()..moveTo(-20, y0);
+        for (var x = 0.0; x <= 280; x += 20) {
+          p.lineTo(x, y0 + sin(x / 40 + j * 1.7) * 26);
+        }
+        c.drawPath(p, line(const [Color(0xFF5CFFC8), Color(0xFF7A5CFF), Color(0xFF3AD0FF), Color(0xFFB05CFF)][j].withValues(alpha: .32), 34)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
+      }
+    case 'obsidian':
+      for (var i = 0; i < 22; i++) {
+        final o = Offset(rng.nextDouble() * _w, rng.nextDouble() * _h), s = 30 + rng.nextDouble() * 70, a = rng.nextDouble() * pi * 2;
+        final pts = [o, o + Offset(cos(a), sin(a)) * s, o + Offset(cos(a + 1.1), sin(a + 1.1)) * s * .7];
+        c
+          ..drawPath(Path()..addPolygon(pts, true), fill(Colors.white.withValues(alpha: .04 + rng.nextDouble() * .06)))
+          ..drawLine(pts[0], pts[1], line(k.withValues(alpha: .55), 1.4));
+      }
     case 'neon':
       for (var i = 0; i < 7; i++) {
         c.drawRRect(RRect.fromRectXY(full.deflate(22.0 + i * 15), 20, 20), line((i.isEven ? k : const Color(0xFFFF3CF0)).withValues(alpha: .8 - i * .09), 3));
@@ -236,9 +370,19 @@ void paintBack(Canvas c, String id) {
   c
     ..restore()
     ..drawRRect(_outer.deflate(22), line(k.withValues(alpha: .8), 3))
-    ..drawCircle(const Offset(126, 180), 70, fill(id == 'ice' || id == 'holo' ? const Color(0xFF1B2A5C) : b[1]))
-    ..drawCircle(const Offset(126, 180), 70, line(k, 4));
-  if (id == 'classic') {
+    ..drawCircle(
+      _mid,
+      70,
+      fill(
+        id == 'ice' || id == 'holo'
+            ? const Color(0xFF1B2A5C)
+            : _lightBacks.contains(id)
+            ? const Color(0xFF141018)
+            : b[1],
+      ),
+    )
+    ..drawCircle(_mid, 70, line(k, 4));
+  if (!_vortexBacks.contains(id)) {
     paintSpade(c, const Rect.fromLTWH(86, 136, 80, 84));
     return;
   }
@@ -317,6 +461,12 @@ const Map<String, List<Color>> _tables = {
   'marble': [Color(0xFF56617E), Color(0xFF232A3D), Color(0xFFE6ECFF)], 'royal': [Color(0xFF7A1640), Color(0xFF2A0718), C.gold],
   'future': [Color(0xFF123A66), Color(0xFF050F22), Color(0xFF49C6FF)], 'volcano': [Color(0xFF5A1A12), Color(0xFF160507), Color(0xFFFF6A1F)],
   'galaxy': [Color(0xFF3A1B78), Color(0xFF070418), Color(0xFFFF8BE0)], 'custom': [Color(0xFF32409A), Color(0xFF120A34), C.red],
+  'chess': [Color(0xFF3A3A42), Color(0xFF101014), Color(0xFFEDE6D6)], 'velvet': [Color(0xFF8A1030), Color(0xFF2A0410), C.gold],
+  'desert': [Color(0xFFC98A4A), Color(0xFF5A3010), Color(0xFFFFE0A8)], 'carbon': [Color(0xFF2E333E), Color(0xFF0C0E13), C.red],
+  'emerald': [Color(0xFF0E8A5A), Color(0xFF02301E), Color(0xFF6BFFB8)], 'jungle': [Color(0xFF1E6A3A), Color(0xFF05200F), Color(0xFF8BE05A)],
+  'ocean': [Color(0xFF1A6A9C), Color(0xFF051A33), Color(0xFF7FE6FF)], 'ice': [Color(0xFF7FB8E0), Color(0xFF1A3A66), Colors.white],
+  'sakura': [Color(0xFF8A3A5A), Color(0xFF2A0A1E), Color(0xFFFFC2D6)], 'midnight': [Color(0xFF1A2050), Color(0xFF04050F), Color(0xFFBFD0FF)],
+  'aurora': [Color(0xFF0B3A4A), Color(0xFF030812), Color(0xFF5CFFC8)], 'gold': [Color(0xFFB8862A), Color(0xFF4A2E05), Color(0xFFFFE9A8)],
 };
 
 Color tableAccent(String id) => (_tables[id] ?? _tables['casino']!)[2];
@@ -381,11 +531,80 @@ void paintTable(Canvas c, Size s, String id) {
       for (var i = 1; i < 7; i++) {
         c.drawCircle(o, i * m * .09, line((id == 'neon' && i.isOdd ? const Color(0xFFFF3CF0) : k).withValues(alpha: .2), id == 'neon' ? 2.5 : 1.2));
       }
-    case 'royal' || 'custom':
+    case 'chess':
+      final q = m / 9;
+      for (var y = 0; y * q < s.height; y++) {
+        for (var x = 0; x * q < s.width; x++) {
+          if ((x + y).isEven) c.drawRect(Rect.fromLTWH(x * q, y * q, q, q), fill(k.withValues(alpha: .05)));
+        }
+      }
+    case 'desert':
+      for (var i = 0; i < 14; i++) {
+        final y = s.height * i / 12 + rng.nextDouble() * 20;
+        c.drawPath(
+          Path()
+            ..moveTo(0, y)
+            ..cubicTo(s.width * .3, y - 40, s.width * .6, y + 40, s.width, y - 10),
+          line(k.withValues(alpha: .1), 6),
+        );
+      }
+    case 'carbon':
+      for (var y = 0; y * 14.0 < s.height; y++) {
+        for (var x = 0; x * 14.0 < s.width; x++) {
+          c.drawRect(Rect.fromLTWH(x * 14.0, y * 14.0, 13, 6), fill((x + y).isEven ? const Color(0x14FFFFFF) : const Color(0x26000000)));
+        }
+      }
+    case 'jungle' || 'sakura':
+      final leaf = id == 'jungle';
+      for (var i = 0; i < 70; i++) {
+        final p = Offset(rng.nextDouble() * s.width, rng.nextDouble() * s.height), z = (leaf ? 26 : 9) + rng.nextDouble() * 20;
+        c
+          ..save()
+          ..translate(p.dx, p.dy)
+          ..rotate(rng.nextDouble() * pi * 2)
+          ..drawOval(Rect.fromCenter(center: Offset.zero, width: z * (leaf ? .45 : .8), height: z), fill(k.withValues(alpha: .06 + rng.nextDouble() * .08)))
+          ..restore();
+      }
+    case 'ocean':
+      for (var i = 0; i * 34.0 < s.height + 34; i++) {
+        final p = Path()..moveTo(0, i * 34.0);
+        for (var x = 0.0; x <= s.width + 20; x += 20) {
+          p.lineTo(x, i * 34.0 + sin(x / 50 + i) * 8);
+        }
+        c.drawPath(p, line(k.withValues(alpha: .07 + (i % 3) * .03), 2));
+      }
+    case 'ice':
+      for (var i = 0; i < 40; i++) {
+        final o = Offset(rng.nextDouble() * s.width, rng.nextDouble() * s.height), z = m * (.04 + rng.nextDouble() * .1);
+        c.drawPath(Path()..addPolygon([o, o + Offset(z, z * .3), o + Offset(z * .4, z * 1.2)], true), fill(Colors.white.withValues(alpha: .04 + rng.nextDouble() * .1)));
+      }
+    case 'midnight':
+      for (var i = 0; i < 160; i++) {
+        c.drawCircle(Offset(rng.nextDouble() * s.width, rng.nextDouble() * s.height), .4 + rng.nextDouble() * 1.3, fill(Colors.white.withValues(alpha: .2 + rng.nextDouble() * .6)));
+      }
+      final q = Rect.fromCircle(center: Offset(s.width * .82, s.height * .16), radius: m * .3);
+      c.drawOval(q, Paint()..shader = RadialGradient(colors: [k.withValues(alpha: .25), k.withValues(alpha: 0)]).createShader(q));
+    case 'aurora':
+      for (var j = 0; j < 4; j++) {
+        final y0 = s.height * (.15 + j * .2), p = Path()..moveTo(-20, y0);
+        for (var x = 0.0; x <= s.width + 40; x += 30) {
+          p.lineTo(x, y0 + sin(x / 120 + j * 1.7) * s.height * .06);
+        }
+        c.drawPath(
+          p,
+          line(const [Color(0xFF5CFFC8), Color(0xFF7A5CFF), Color(0xFF3AD0FF), Color(0xFFB05CFF)][j].withValues(alpha: .14), m * .07)..maskFilter = MaskFilter.blur(BlurStyle.normal, m * .02),
+        );
+      }
+    case 'gold':
+      for (var i = 0; i < 48; i += 2) {
+        final a = i * pi / 24, e = (i + 1) * pi / 24;
+        c.drawPath(Path()..addPolygon([o, o + Offset(cos(a), sin(a)) * m, o + Offset(cos(e), sin(e)) * m], true), fill(k.withValues(alpha: .06)));
+      }
+    case 'royal' || 'custom' || 'velvet' || 'emerald':
       for (var y = 0; y * 46.0 < s.height + 46; y++) {
         for (var x = 0; x * 52.0 < s.width + 52; x++) {
           final p = Offset(x * 52.0 + (y.isOdd ? 26 : 0), y * 46.0);
-          if (id == 'royal') {
+          if (id != 'custom') {
             c.drawPath(Path()..addPolygon([p + const Offset(0, -14), p + const Offset(11, 0), p + const Offset(0, 14), p + const Offset(-11, 0)], true), fill(k.withValues(alpha: .07)));
           } else {
             paintSuit(c, Rect.fromCenter(center: p, width: 20, height: 20), Suit.values[(x + y) % 4], color: Colors.white.withValues(alpha: .06), detail: false);
@@ -393,7 +612,7 @@ void paintTable(Canvas c, Size s, String id) {
         }
       }
   }
-  if (id != 'wood' && id != 'marble') _tile(c, r, 'felt');
+  if (!const {'wood', 'marble', 'gold', 'ice'}.contains(id)) _tile(c, r, 'felt');
   c.drawRect(
     r,
     Paint()
@@ -447,6 +666,12 @@ const Map<String, List<Color>> _rails = {
   'marble': [Color(0xFF3A2A22), Color(0xFF150E0B), C.gold], 'royal': [Color(0xFF6A3417), Color(0xFF260F06), C.gold],
   'future': [Color(0xFF24405F), Color(0xFF081322), Color(0xFF49C6FF)], 'volcano': [Color(0xFF3A2521), Color(0xFF120908), Color(0xFFFF6A1F)],
   'galaxy': [Color(0xFF2E2157), Color(0xFF0C0820), Color(0xFFFF8BE0)], 'custom': [Color(0xFF4A2330), Color(0xFF180B12), C.gold],
+  'chess': [Color(0xFF2A2A30), Color(0xFF0A0A0C), Color(0xFFEDE6D6)], 'velvet': [Color(0xFF4A1020), Color(0xFF180408), C.gold],
+  'desert': [Color(0xFF6A3A18), Color(0xFF2A1406), Color(0xFFFFE0A8)], 'carbon': [Color(0xFF2A2E36), Color(0xFF0A0C10), C.red],
+  'emerald': [Color(0xFF2A2A2A), Color(0xFF0A0A0A), C.gold], 'jungle': [Color(0xFF4A2E14), Color(0xFF1A0F05), Color(0xFF8BE05A)],
+  'ocean': [Color(0xFF1E3A5A), Color(0xFF08121E), Color(0xFF7FE6FF)], 'ice': [Color(0xFF8FB0D0), Color(0xFF2A4060), Colors.white],
+  'sakura': [Color(0xFF3A1A2A), Color(0xFF140810), Color(0xFFFFC2D6)], 'midnight': [Color(0xFF1E2040), Color(0xFF080914), Color(0xFFBFD0FF)],
+  'aurora': [Color(0xFF16303A), Color(0xFF060E14), Color(0xFF5CFFC8)], 'gold': [Color(0xFF3A2A10), Color(0xFF140C02), Color(0xFFFFE9A8)],
 };
 
 /// Cadre de table : bois verni, filet de métal et ombre portée sur le tapis.

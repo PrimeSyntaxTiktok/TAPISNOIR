@@ -633,6 +633,41 @@ void main() {
       expect(p.claimDaily(DateTime.utc(2026, 12, 17)), 50);
       expect(p.claimDaily(DateTime.utc(2026, 12, 20)), 40);
     });
+
+    test('catalogue : identifiants uniques et courts, offres du jour', () {
+      final keys = {for (final c in cosmetics) c.key};
+      expect(keys.length, cosmetics.length);
+      expect(cosmetics.every((c) => c.id.length <= 16), isTrue);
+      final offers = dailyOffers(DateTime.utc(2026, 12, 18));
+      expect(offers.length, 4);
+      expect(offers.every((c) => c.price > 0), isTrue);
+      expect(dailyOffers(DateTime.utc(2026, 12, 18)).map((c) => c.key), offers.map((c) => c.key));
+      final p = Profile()
+        ..coins = offerPrice(offers.first)
+        ..xp = 1 << 24;
+      expect(p.buy(offers.first, 0, price: offerPrice(offers.first)), isNull);
+      expect(p.coins, 0);
+    });
+
+    test('défis : uniques, statistiques par jeu, défis du mois', () {
+      final ids = [for (final c in [...dailyPool, ...weeklyPool, ...monthlyPool]) c.id];
+      expect(ids.toSet().length, ids.length);
+      expect([for (final a in achievements) a.id].toSet().length, achievements.length);
+      expect(dailyChallenges(DateTime.utc(2026, 12, 18)).length, 5);
+      expect(monthlyChallenges(DateTime.utc(2026, 12, 18)).length, 4);
+      final p = Profile(), now = DateTime.utc(2026, 12, 18);
+      p.apply(const GameReport(mode: 'pres', rank: 1, players: 4, won: true, ranked: true), now);
+      expect(p.offline['g.president'], 1);
+      expect(p.offline['v.president'], 1);
+      expect(p.offline['podiums'], 1);
+      expect(p.monthStats['rankedWins'], 1);
+      p.apply(const GameReport(mode: 'turbo', rank: 4, players: 4), now);
+      expect(p.offline['g.chaos'], 1);
+      expect(p.offline['podiums'], 1);
+      expect(Profile.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map).monthStats, p.monthStats);
+      p.refreshPeriods(DateTime.utc(2027, 1, 2));
+      expect(p.monthStats, isEmpty);
+    });
   });
 
   group('Classement', () {

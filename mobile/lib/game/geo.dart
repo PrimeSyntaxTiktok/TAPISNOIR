@@ -160,7 +160,7 @@ List<GameCard> sortHand(List<GameCard> hand, String mode, [Game game = Game.chao
 /// Sélection après un appui sur [c] : groupe les cartes de même valeur quand c'est utile.
 Set<int> nextSelection(GameView v, Set<int> sel, GameCard c) {
   if (sel.contains(c.id)) return {...sel}..remove(c.id);
-  final give = v.mustExchange ? v.exchanges.firstWhere((e) => e[0] == v.me)[2] : 1;
+  final give = v.mustExchange ? (v.exchanges.where((e) => e[0] == v.me && e.length > 2).firstOrNull?[2] ?? 1) : 1;
   if (v.game == Game.menteur || give > 1) {
     // Choix libre : la carte la plus ancienne cède la place.
     final cap = give > 1 ? give : 4;

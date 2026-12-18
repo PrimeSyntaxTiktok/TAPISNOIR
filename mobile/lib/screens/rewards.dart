@@ -15,7 +15,7 @@ import '../ui/widgets.dart';
 /// Récompenses prêtes à être récupérées.
 int claimCount() {
   final p = app.profile, now = DateTime.now();
-  return [...dailyChallenges(now), ...weeklyChallenges(now)].where((c) => p.progressOf(c) >= c.goal && !p.claimed.contains(c.id)).length + (p.canClaimDaily(now) ? 1 : 0);
+  return [...dailyChallenges(now), ...weeklyChallenges(now), ...monthlyChallenges(now)].where((c) => p.progressOf(c) >= c.goal && !p.claimed.contains(c.id)).length + (p.canClaimDaily(now) ? 1 : 0);
 }
 
 class ChallengeTile extends StatelessWidget {
@@ -25,6 +25,7 @@ class ChallengeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = app.profile;
     final v = min(p.progressOf(c), c.goal), got = p.claimed.contains(c.id);
+    final game = c.stat.length > 2 && c.stat[1] == '.' ? Game.values.asNameMap()[c.stat.substring(2)] : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Panel(
@@ -32,6 +33,7 @@ class ChallengeTile extends StatelessWidget {
         border: v >= c.goal && !got ? C.gold : null,
         child: Row(
           children: [
+            if (game != null) ...[PaintBox(38, (x, r) => paintGame(x, r, game), id: 'g${game.name}'), const SizedBox(width: 11)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,6 +148,8 @@ class RewardsScreen extends StatelessWidget {
             for (final c in dailyChallenges(now)) ChallengeTile(c),
             Section(tr('DÉFIS DE LA SEMAINE', 'WEEKLY QUESTS')),
             for (final c in weeklyChallenges(now)) ChallengeTile(c),
+            Section(tr('DÉFIS DU MOIS', 'MONTHLY QUESTS')),
+            for (final c in monthlyChallenges(now)) ChallengeTile(c),
           ],
         ),
       );
