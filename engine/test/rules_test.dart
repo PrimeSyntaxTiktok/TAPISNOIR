@@ -662,8 +662,11 @@ void main() {
       expect(p.offline['podiums'], 1);
       expect(p.monthStats['rankedWins'], 1);
       p.apply(const GameReport(mode: 'turbo', rank: 4, players: 4), now);
-      expect(p.offline['g.chaos'], 1);
+      expect(p.offline['g.chaos'], isNull);
+      expect(p.offline['g.quinze'], 1);
       expect(p.offline['podiums'], 1);
+      p.apply(const GameReport(mode: 'yams', rank: 1, players: 3, won: true), now);
+      expect(p.offline['v.yams'], 1);
       expect(Profile.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map).monthStats, p.monthStats);
       p.refreshPeriods(DateTime.utc(2027, 1, 2));
       expect(p.monthStats, isEmpty);

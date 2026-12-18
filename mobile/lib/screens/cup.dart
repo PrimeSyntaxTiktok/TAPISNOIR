@@ -55,7 +55,7 @@ class Cup {
   RoomMember? bot(String id) => bots.where((b) => b.id == id).firstOrNull;
   List<String> get table => stage == 0 ? alive.sublist(0, 4) : alive;
 
-  RulesConfig get config => RulesConfig.preset(GameMode.tournament, seats: stage == 2 ? 2 : 4, rounds: stage == 2 ? 3 : 2, botLevel: level);
+  RulesConfig get config => RulesConfig.preset(GameMode.quinze, seats: stage == 2 ? 2 : 4, rounds: stage == 2 ? 3 : 2, botLevel: level);
 
   /// Applique le classement de la table du joueur. Renvoie sa place finale, ou 0 s'il continue.
   int finish(List<String> order) {
@@ -141,7 +141,7 @@ class _CupScreenState extends State<CupScreen> {
   Widget build(BuildContext context) {
     final cup = _cup, over = _place > 0;
     return Screen(
-      title: tr('Coupe du Chaos', 'Chaos Cup'),
+      title: tr('La Coupe', 'The Cup'),
       maxWidth: 560,
       bottom: over
           ? Btn(
@@ -194,7 +194,7 @@ class _CupScreenState extends State<CupScreen> {
             const Center(child: PaintBox(130, paintTrophy, id: 'cup')),
             const SizedBox(height: 14),
             Text(
-              modeText(GameMode.tournament),
+              tr('Huit joueurs, trois tours, un champion. Au +15.', 'Eight players, three stages, one champion. At +15.'),
               textAlign: TextAlign.center,
               style: body(17, color: C.grey),
             ),

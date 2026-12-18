@@ -27,6 +27,11 @@ void main() {
     (GameMode.dame, 4),
     (GameMode.rami, 3),
     (GameMode.puissance4, 2),
+    (GameMode.dames, 2),
+    (GameMode.reversi, 2),
+    (GameMode.morpion, 2),
+    (GameMode.navale, 2),
+    (GameMode.yams, 3),
   ]) {
     for (final (tag, size) in [('p', const Size(412, 892)), ('l', const Size(1280, 720))]) {
       testWidgets('${mode.name} · $tag', timeout: const Timeout(Duration(minutes: 4)), (t) async {

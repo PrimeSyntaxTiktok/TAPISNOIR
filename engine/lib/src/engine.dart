@@ -4,6 +4,7 @@ library;
 
 import 'dart:math';
 
+import 'boards.dart';
 import 'cards.dart';
 import 'config.dart';
 import 'rules.dart';
@@ -18,6 +19,7 @@ part 'games/chevaux.dart';
 part 'games/plis.dart';
 part 'games/rami.dart';
 part 'games/puissance4.dart';
+part 'games/duels.dart';
 
 class GameEngine {
   GameEngine._(this.state, this.rng);
@@ -34,6 +36,11 @@ class GameEngine {
     Game.dame => DameEngine(state, rng),
     Game.rami => RamiEngine(state, rng),
     Game.puissance4 => Puissance4Engine(state, rng),
+    Game.dames => DamesEngine(state, rng),
+    Game.reversi => ReversiEngine(state, rng),
+    Game.morpion => MorpionEngine(state, rng),
+    Game.navale => NavaleEngine(state, rng),
+    Game.yams => YamsEngine(state, rng),
   };
 
   /// Nouvelle partie. En ligne, [rng] doit être `Random.secure()`.

@@ -84,9 +84,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ('${v('combos')}', tr('Combinaisons', 'Combos')),
         ('${v('quads')}', tr('Carrés', 'Quads')),
         ('${v('attacks')}', tr('Attaques', 'Attacks')),
-        ('${v('shields')}', tr('Boucliers', 'Shields')),
-        ('${v('chaos')}', 'Chaos'),
-        ('${v('swaps')}', tr('Échanges', 'Swaps')),
+        ('${v('podiums')}', tr('Podiums', 'Podiums')),
+        ('${v('onlineGames')}', tr('En ligne', 'Online')),
+        ('${v('tricks')}', tr('Plis', 'Tricks')),
         ('${v('reports')}', tr('Dénonciations', 'Reports')),
         ('${v('abandons')}', tr('Abandons', 'Abandons')),
       ]),
@@ -96,7 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           cut: 12,
           child: Row(
             children: [
-              PaintBox(34, (c, r) => paintMode(c, r, GameMode.values.asNameMap()[f] ?? GameMode.classic), id: f),
+              PaintBox(34, (c, r) => paintMode(c, r, GameMode.values.asNameMap()[f] ?? GameMode.quinze), id: f),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(tr('Mode favori', 'Favorite mode'), style: body(15, color: C.grey)),

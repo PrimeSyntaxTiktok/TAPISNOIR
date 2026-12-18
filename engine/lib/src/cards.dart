@@ -182,7 +182,7 @@ List<GameCard> buildDeck(RulesConfig c) {
         deck.add(GameCard.special(id++, Special.plus, value: n));
       }
       return deck;
-    case Game.chevaux || Game.puissance4:
+    case Game.chevaux || Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams:
       return deck;
     case Game.belote:
       for (final p in Pip.values) {

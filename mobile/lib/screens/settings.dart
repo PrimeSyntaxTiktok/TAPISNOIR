@@ -17,7 +17,6 @@ import '../ui/shell.dart';
 import '../ui/widgets.dart';
 import 'account.dart';
 import 'rules.dart';
-import 'tutorial.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -261,8 +260,6 @@ class VersionPanel extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Btn(tr('Règles', 'Rules'), () => go(context, const RulesScreen()), icon: Icons.menu_book_rounded, color: C.panel2),
-            const SizedBox(height: 8),
-            Btn(tr('Tutoriel du Chaos', 'Chaos tutorial'), () => go(context, const TutorialScreen()), icon: Icons.school_rounded, color: C.panel2),
             const SizedBox(height: 8),
             Btn(
               tr('Licences', 'Licenses'),

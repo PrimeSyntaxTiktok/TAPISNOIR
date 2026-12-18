@@ -1,6 +1,7 @@
 /// État complet d'une partie (côté arbitre) et vue filtrée envoyée à chaque joueur.
 library;
 
+import 'boards.dart';
 import 'cards.dart';
 import 'config.dart';
 import 'rules.dart';
@@ -211,6 +212,11 @@ class GameState {
         ..info = {...?(j['inf'] as Map?)?.cast<String, int>()};
 
   /// Vue d'un joueur : jamais le contenu des mains adverses ni de la pioche.
+  /// Plateaux vus par [me] : à la Bataille navale, la flotte adverse reste cachée pendant la manche.
+  List<List<int>> _boards(int me) => config.game != Game.navale || phase == Phase.roundEnd || phase == Phase.gameEnd
+      ? horses
+      : [for (var i = 0; i < horses.length; i++) i == me ? horses[i] : navaleMask(horses[i])];
+
   Map<String, dynamic> viewFor(String? playerId, int now) {
     final me = playerId == null ? -1 : indexOf(playerId);
     return {
@@ -244,7 +250,7 @@ class GameState {
       if (config.game != Game.chaos) ...{
         'fall': fallen, 'ask': asked, 'debt': debt, 'dv': debtValue, 'clm': claim, 'dead': dead, //
         if (fronts.isNotEmpty) 'fr': [for (final f in fronts) [for (final c in f) faceDown.contains(c.id) ? '' : c.code]],
-        'wt': waiting.toList(), if (horses.isNotEmpty) 'hz': horses, 'die': die,
+        'wt': waiting.toList(), if (horses.isNotEmpty) 'hz': _boards(me), 'die': die,
         if (scores.isNotEmpty) 'sc': scores,
         if (dealPts.isNotEmpty) 'dp': dealPts,
         'inf': {
@@ -404,7 +410,7 @@ class GameView {
           Game.belote => (info['bid'] ?? 0) == 0 ? [for (final c in beloteLegal(hand, trick, trump)) [c]] : const [],
           Game.dame => [for (final c in dameLegal(hand, trick, broken: info['hb'] == 1, first: info['first'] == 1)) [c]],
           Game.rami => drew ? [for (final c in hand) [c]] : const [],
-          Game.puissance4 => const [],
+          Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams => const [],
           _ => legalPlays(table, hand),
         };
 

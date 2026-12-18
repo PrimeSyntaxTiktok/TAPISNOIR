@@ -16,7 +16,6 @@ import 'package:card_chaos/screens/rules.dart';
 import 'package:card_chaos/screens/settings.dart';
 import 'package:card_chaos/screens/shop.dart';
 import 'package:card_chaos/screens/social.dart';
-import 'package:card_chaos/screens/tutorial.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,7 +45,6 @@ final screens = <String, Widget Function()>{
   'confidentialite': () => const PrivacyScreen(),
   'mise_a_jour': () => const UpdateScreen(),
   'bloque': () => const BlockedScreen(update: true),
-  'tutoriel': () => const TutorialScreen(),
 };
 
 void main() {

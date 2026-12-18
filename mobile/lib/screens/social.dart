@@ -313,7 +313,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         ('${s['bestStreak'] ?? 0}', tr('Série max', 'Best streak')),
                         ('${s['combos'] ?? 0}', tr('Combinaisons', 'Combos')),
                         ('${s['attacks'] ?? 0}', tr('Attaques', 'Attacks')),
-                        ('${s['shields'] ?? 0}', tr('Boucliers', 'Shields')),
+                        ('${s['podiums'] ?? 0}', tr('Podiums', 'Podiums')),
                       ])
                     else
                       Text(

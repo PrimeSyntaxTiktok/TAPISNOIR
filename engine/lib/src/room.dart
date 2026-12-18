@@ -14,7 +14,7 @@ import 'rating.dart';
 import 'state.dart';
 
 /// À incrémenter quand le format des messages devient incompatible.
-const int protocolVersion = 3;
+const int protocolVersion = 4;
 
 enum RoomStatus { lobby, playing, finished }
 

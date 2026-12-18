@@ -4,7 +4,10 @@ int _gameThink(GameView v, Random rng) => switch (v.game) {
   Game.bataille => 400 + rng.nextInt(500) + (v.me >= 0 && v.fronts.isNotEmpty && v.fronts[v.me].isNotEmpty ? 800 : 0),
   Game.chevaux => v.die == 0 ? 600 + rng.nextInt(500) : 500 + rng.nextInt(600),
   Game.menteur => 1400 + rng.nextInt(1600),
-  Game.puissance4 => 700 + rng.nextInt(900),
+  Game.puissance4 || Game.reversi || Game.morpion => 700 + rng.nextInt(900),
+  Game.dames => 900 + rng.nextInt(1200),
+  Game.navale => 600 + rng.nextInt(700),
+  Game.yams => (v.info['rl'] ?? 0) == 0 ? 500 + rng.nextInt(400) : 900 + rng.nextInt(900),
   Game.rami => 900 + rng.nextInt(900),
   _ => 850 + rng.nextInt(1000) + min(v.plays.length, 8) * 50,
 };
@@ -25,6 +28,11 @@ extension GameBots on BotBrain {
       Game.dame => _dameTurn(v),
       Game.rami => _ramiTurn(v),
       Game.puissance4 => _p4Turn(v),
+      Game.dames => _damesTurn(v),
+      Game.reversi => _reversiTurn(v),
+      Game.morpion => _morpionTurn(v),
+      Game.navale => _navaleTurn(v),
+      Game.yams => _yamsTurn(v),
       Game.chaos => <String, dynamic>{},
     };
     return v.game == Game.bataille ? a : (a..['tn'] = v.turnNo);

@@ -189,7 +189,7 @@ class ModeTile extends StatelessWidget {
 }
 
 class ModePicker extends StatelessWidget {
-  const ModePicker(this.value, this.onPick, {super.key, this.modes = GameMode.values});
+  const ModePicker(this.value, this.onPick, {super.key, this.modes = playModes});
   final GameMode value;
   final void Function(GameMode) onPick;
   final List<GameMode> modes;
@@ -199,24 +199,11 @@ class ModePicker extends StatelessWidget {
       for (final m in modes)
         if (!app.cloud.modeDisabled(m.name)) m,
     ];
-    // Un jeu = sa première variante ; le Chaos garde la variante choisie.
     final games = <GameMode>[
-      for (final g in Game.values)
+      for (final g in boxGames)
         if (l.where((m) => m.game == g).firstOrNull case final m?) value.game == g ? value : m,
     ];
-    final variants = value.game == Game.chaos
-        ? [
-            for (final m in l)
-              if (m.game == Game.chaos) m,
-          ]
-        : const <GameMode>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _grid(games, (m) => ModeTile(m, game: true, selected: m.game == value.game, onTap: () => onPick(m.game == value.game ? value : m))),
-        if (variants.length > 1) ...[Section(tr('VARIANTES DU CHAOS', 'CHAOS VARIANTS')), _grid(variants, (m) => ModeTile(m, selected: m == value, onTap: () => onPick(m)))],
-      ],
-    );
+    return _grid(games, (m) => ModeTile(m, game: true, selected: m.game == value.game, onTap: () => onPick(m.game == value.game ? value : m)));
   }
 
   Widget _grid(List<GameMode> l, Widget Function(GameMode) tile) => LayoutBuilder(
@@ -276,7 +263,8 @@ class ConfigPanel extends StatelessWidget {
                 Stepper2(tr('Joueurs', 'Players'), c.seats, c.minSeats, c.maxSeats, i((v) => c.withSeats(v))),
                 if (c.game == Game.chevaux) Stepper2(tr('Chevaux', 'Horses'), c.handSize, 1, 4, i((v) => c.copyWith(handSize: v))),
                 if (c.game == Game.quinze || c.game == Game.huit) Stepper2(tr('Cartes en main', 'Hand size'), c.handSize, 5, 10, i((v) => c.copyWith(handSize: v))),
-                if (const {Game.quinze, Game.president, Game.huit, Game.menteur, Game.puissance4}.contains(c.game)) Stepper2(tr('Manches', 'Rounds'), c.rounds, 1, 10, i((v) => c.copyWith(rounds: v))),
+                if (const {Game.quinze, Game.president, Game.huit, Game.menteur, Game.puissance4, Game.dames, Game.reversi, Game.morpion, Game.navale}.contains(c.game))
+                  Stepper2(tr('Manches', 'Rounds'), c.rounds, 1, 10, i((v) => c.copyWith(rounds: v))),
                 Stepper2(tr('Temps par tour', 'Turn time'), c.turnSeconds, 5, 60, i((v) => c.copyWith(turnSeconds: v)), step: 5, show: (v) => '$v s'),
                 if (bots) ...[
                   const SizedBox(height: 6),
@@ -407,7 +395,9 @@ RulesConfig lastConfig(String key) {
   final j = app.read('cfg.$key');
   if (j != null) {
     try {
-      return RulesConfig.fromJson(j);
+      final c = RulesConfig.fromJson(j);
+      if (c.game != Game.chaos) return c;
+      return RulesConfig.preset(GameMode.quinze, botLevel: c.botLevel);
     } on Object {
       // Ancien format.
     }
@@ -445,14 +435,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ModePicker(
-          _c.mode,
-          modes: [
-            for (final m in GameMode.values)
-              if (m != GameMode.tournament) m,
-          ],
-          (m) => setState(() => _c = RulesConfig.preset(m, botLevel: _c.botLevel)),
-        ),
+        ModePicker(_c.mode, (m) => setState(() => _c = RulesConfig.preset(m, botLevel: _c.botLevel))),
         const SizedBox(height: 4),
         ConfigPanel(_c, (c) => setState(() => _c = c)),
       ],
@@ -789,7 +772,7 @@ class _OnlineScreenState extends State<OnlineScreen> with _Rooms<OnlineScreen> {
       builder: (context, _) {
         final q = _q, code = q.isEmpty ? null : roomCodeOf(q), found = q.isEmpty ? const <LobbyInfo>[] : _match(q);
         final games = [
-          for (final g in Game.values)
+          for (final g in boxGames)
             if (modesOf(g).any((m) => !app.cloud.modeDisabled(m.name))) g,
         ];
         final open = <Game, int>{};
@@ -934,7 +917,7 @@ class RoomTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final m = GameMode.values.asNameMap()[mode] ?? GameMode.classic;
+    final m = GameMode.values.asNameMap()[mode] ?? GameMode.quinze;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Panel(

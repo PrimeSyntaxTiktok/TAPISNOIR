@@ -56,7 +56,7 @@ String? checkPlay(TableContext t, List<GameCard> cards) {
       return _checkMatch(t, cards);
     case Game.president:
       return _checkTrick(t, cards);
-    case Game.menteur || Game.bataille || Game.chevaux || Game.belote || Game.dame || Game.rami || Game.puissance4:
+    case Game.menteur || Game.bataille || Game.chevaux || Game.belote || Game.dame || Game.rami || Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams:
       return 'notPlayable';
     case Game.chaos:
       break;

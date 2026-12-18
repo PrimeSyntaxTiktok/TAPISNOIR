@@ -1,6 +1,6 @@
 # Règles du jeu
 
-Tapis Noir réunit six jeux de cartes et de plateau, plus les variantes du Chaos. Chaque jeu a ses règles maison, à cocher avant la partie.
+Tapis Noir réunit quinze jeux de cartes et de plateau. Chaque jeu de cartes a ses règles maison, à cocher avant la partie.
 
 ## +15
 Les règles de la maison, avec un jeu de 52 cartes aux faces de couleur.
@@ -41,51 +41,40 @@ Les règles de la maison, avec un jeu de 52 cartes aux faces de couleur.
 - Après un tour complet, le cheval monte l'escalier de 1 à 6 vers le centre (chiffre exact en règle maison).
 - Le premier avec tous ses chevaux au centre gagne.
 
-# Chaos
+## Belote
+- Deux contre deux, 32 cartes. On prend à l'atout proposé, ou on en choisit un au second tour.
+- Il faut fournir la couleur, couper si on ne peut pas, et monter à l'atout.
+- Belote et rebelote : roi et dame d'atout. L'équipe qui a pris doit faire plus de points que l'autre.
 
-**But** : se débarrasser de toutes ses cartes avant les autres.
+## Dame de pique
+- Chacun pour soi, en plis. Chaque cœur vaut 1 point, la dame de pique 13.
+- On passe trois cartes avant la donne. Le plus petit total gagne ; tout ramasser (grand chelem) donne 26 aux autres.
 
-## Le paquet : 80 cartes
-- 48 numéros : rouge, bleu, vert et jaune, de 1 à 12.
-- 32 pouvoirs : 4 exemplaires de chacun.
+## Rami
+- Pioche ou prends la défausse, pose tes suites et brelans, puis jette une carte.
+- Première pose : 51 points au moins. Le joker remplace n'importe quelle carte. Le premier à vider sa main gagne.
 
-| Pouvoir | Effet |
-|---|---|
-| **Attaque** | Le joueur suivant pioche 3 cartes et perd son tour |
-| **Échange** | Échange toute ta main avec un adversaire |
-| **Retour** | Inverse le sens du jeu ; à deux, tu rejoues |
-| **Blocage** | Le joueur suivant perd son tour |
-| **Domination** | Vide la pile et tu rejoues |
-| **Bouclier** | Gardé en main, il annule une Attaque ou un Blocage |
-| **Chaos** | Toutes les mains sont mélangées puis redistribuées |
-| **Vol** | Donne au hasard une carte de ta main à un adversaire |
+## 4 en ligne
+- Le jeton tombe tout en bas de la colonne choisie. Quatre alignés, en ligne, colonne ou diagonale : manche gagnée.
 
-## Un tour, en Classique
-1. Pose une carte de la **même couleur** ou de **valeur plus haute** que celle de la pile.
-2. Une paire, un brelan ou un carré se pose d'un coup. On y répond par le même nombre de cartes, de valeur plus haute.
-3. Un pouvoir se joue seul, pas sur une combinaison.
-4. Rien à jouer : pioche une carte, joue-la ou passe. Passer n'empêche pas de rejouer au tour suivant.
-5. Quand tous les autres passent, le dernier à avoir posé ouvre une nouvelle pile.
-6. Plus qu'une carte en main : crie **CHAOS !** en 3 secondes. Si un adversaire te dénonce avant, tu pioches 2 cartes.
+## Dames
+- Damier de 10 × 10, 20 pions chacun sur les cases foncées. Le pion avance d'une case en diagonale.
+- La prise est obligatoire, en avant comme en arrière, et il faut prendre le plus de pièces possible.
+- Un pion sur la dernière rangée devient dame ; la dame vole sur toute la diagonale.
+- Perd celui qui n'a plus de pièce ou plus de coup. Après 50 coups sans prise ni pion avancé, le matériel décide.
 
-25 secondes par tour, 5 secondes pour réagir avec un bouclier.
+## Reversi
+- Pose un pion qui encadre des pions adverses : ils se retournent. Sans coup possible, on passe.
+- Quand plus personne ne peut jouer, le plus de pions gagne.
 
-## Fin de manche
-Chacun prend un titre selon sa place : Empereur, Roi, Prince, Noble, Citoyen, Serviteur, Bouffon, Déchu. Avec moins de 8 joueurs, certains titres sont sautés. Chaque place rapporte autant de points que de joueurs derrière soi, et 1 point de plus au vainqueur.
+## Morpion
+- Grille de 15 × 15, croix contre ronds. Cinq d'affilée : manche gagnée. Grille pleine : le second joueur l'emporte.
 
-## Modes
-| Mode | Particularité |
-|---|---|
-| Classique | Même couleur ou valeur plus haute |
-| Président | Valeurs toujours plus hautes, 9 cartes, pas de pioche ; passer sort de la pile ; entre les manches, les derniers donnent leurs meilleures cartes aux premiers |
-| Couleurs | Même couleur ou même valeur, une carte à la fois |
-| Chaos extrême | Plus de pouvoirs, attaques cumulables de 4 cartes, vol de 2, et 9 événements surprises |
-| Turbo | 5 secondes par tour |
-| Duel | Un contre un |
-| Survie | Le dernier de chaque manche est éliminé |
-| Équipes | 2 contre 2, 3 contre 3 ou 4 contre 4 ; les points s'additionnent |
-| Coupe du Chaos | 8 joueurs, trois tours, un champion |
-| Personnalisé | Tout est réglable |
+## Bataille navale
+- Cinq navires chacun (5, 4, 3, 3 et 2 cases), placés au hasard sans se toucher.
+- Touché : on rejoue. À l'eau : la main passe. Le premier qui coule toute la flotte adverse gagne.
 
-## Événements du Chaos extrême
-Tempête de cartes (tout le monde pioche une carte) · Renversement (le sens s'inverse) · Grand mélange (mains redistribuées) · Taxe royale (le joueur en tête pioche 2 cartes) · Révolution (les petites valeurs battent les grandes) · Double pouvoir · Silence (aucun pouvoir pendant un tour) · Précipitation (deux fois moins de temps) · Cadeau empoisonné (chacun donne une carte à son voisin).
+## Yams
+- Trois lancers par tour ; entre deux lancers, on garde les dés qu'on veut. Puis on remplit une case libre, même à zéro.
+- As à Six : la somme des dés de ce chiffre ; 63 ou plus : prime de 35.
+- Brelan et carré : la somme des dés. Full 25, petite suite 30, grande suite 40, Yams 50, chance : la somme.

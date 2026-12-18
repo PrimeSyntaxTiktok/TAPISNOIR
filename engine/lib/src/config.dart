@@ -6,14 +6,31 @@ import 'cards.dart';
 enum GameMode {
   classic, president, colors, extreme, turbo, duel, survival, teams, tournament, custom, //
   quinze(Game.quinze), pres(Game.president), huit(Game.huit), menteur(Game.menteur), bataille(Game.bataille), chevaux(Game.chevaux), //
-  belote(Game.belote), dame(Game.dame), rami(Game.rami), puissance4(Game.puissance4);
+  belote(Game.belote), dame(Game.dame), rami(Game.rami), puissance4(Game.puissance4), //
+  dames(Game.dames), reversi(Game.reversi), morpion(Game.morpion), navale(Game.navale), yams(Game.yams);
 
   const GameMode([this.game = Game.chaos]);
   final Game game;
 }
 
 /// Les jeux de la boîte. [chaos] regroupe tous les modes du jeu maison.
-enum Game { quinze, president, huit, menteur, bataille, chevaux, belote, dame, rami, puissance4, chaos }
+enum Game { quinze, president, huit, menteur, bataille, chevaux, belote, dame, rami, puissance4, dames, reversi, morpion, navale, yams, chaos }
+
+/// Les jeux proposés, dans l'ordre des menus. Le Chaos n'en fait plus partie :
+/// ses modes restent lisibles pour les anciennes sauvegardes, rien de plus.
+const List<Game> boxGames = [
+  Game.quinze, Game.president, Game.huit, Game.menteur, Game.bataille, Game.belote, Game.dame, Game.rami, //
+  Game.chevaux, Game.puissance4, Game.dames, Game.reversi, Game.morpion, Game.navale, Game.yams,
+];
+
+/// Un mode par jeu proposé.
+const List<GameMode> playModes = [
+  GameMode.quinze, GameMode.pres, GameMode.huit, GameMode.menteur, GameMode.bataille, GameMode.belote, GameMode.dame, GameMode.rami, //
+  GameMode.chevaux, GameMode.puissance4, GameMode.dames, GameMode.reversi, GameMode.morpion, GameMode.navale, GameMode.yams,
+];
+
+/// Jeux sans cartes : plateau ou dés.
+bool isBoardGame(Game g) => const {Game.chevaux, Game.puissance4, Game.dames, Game.reversi, Game.morpion, Game.navale, Game.yams}.contains(g);
 
 /// Règles de la maison, activables une par une.
 enum HouseRule {
@@ -56,6 +73,11 @@ const Map<Game, Set<HouseRule>> houseRules = {
   Game.dame: {},
   Game.rami: {},
   Game.puissance4: {},
+  Game.dames: {},
+  Game.reversi: {},
+  Game.morpion: {},
+  Game.navale: {},
+  Game.yams: {},
   Game.chaos: {},
 };
 
@@ -150,7 +172,8 @@ class RulesConfig {
         : 2,
   };
   int get maxSeats => switch (game) {
-    Game.puissance4 => 2,
+    Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale => 2,
+    Game.yams => 6,
     Game.bataille || Game.chevaux || Game.belote || Game.dame => 4,
     Game.rami => 6,
     _ => 8,
@@ -164,7 +187,7 @@ class RulesConfig {
 
   int get deckSize => switch (game) {
     Game.quinze => 113,
-    Game.chevaux || Game.puissance4 => 0,
+    Game.chevaux || Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams => 0,
     Game.belote => 32,
     Game.dame => seats == 3 ? 51 : 52,
     Game.rami => 108,
@@ -305,6 +328,51 @@ class RulesConfig {
         turnSeconds: 20,
         rounds: 3,
         maxRoundSeconds: 900,
+      ),
+      GameMode.dames => const RulesConfig(
+        mode: GameMode.dames,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 40,
+        rounds: 1,
+        maxRoundSeconds: 3600,
+      ),
+      GameMode.reversi => const RulesConfig(
+        mode: GameMode.reversi,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 25,
+        rounds: 1,
+        maxRoundSeconds: 1800,
+      ),
+      GameMode.morpion => const RulesConfig(
+        mode: GameMode.morpion,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 20,
+        rounds: 3,
+        maxRoundSeconds: 1200,
+      ),
+      GameMode.navale => const RulesConfig(
+        mode: GameMode.navale,
+        seats: 2,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 15,
+        rounds: 1,
+        maxRoundSeconds: 1800,
+      ),
+      GameMode.yams => const RulesConfig(
+        mode: GameMode.yams,
+        seats: 4,
+        drawRule: DrawRule.none,
+        lastCardRule: false,
+        turnSeconds: 30,
+        rounds: 1,
+        maxRoundSeconds: 3600,
       ),
     };
     return base.copyWith(rounds: rounds, botLevel: botLevel).withSeats(seats ?? base.seats);

@@ -1,5 +1,5 @@
 <p align="center"><img src="assets/logo.png" width="420" alt="Tapis Noir"></p>
-<p align="center"><b>Les grands jeux de cartes, entre amis.</b><br>+15, Président, 8 américain, Menteur, Bataille et Petits chevaux, sur Android, Windows et dans le navigateur.</p>
+<p align="center"><b>Les grands jeux de cartes et de plateau, entre amis.</b><br>Quinze jeux, en ligne avec tes amis, sur Android, Windows et dans le navigateur.</p>
 <p align="center"><a href="https://primesyntaxtiktok.github.io/TAPISNOIR/"><b>Jouer dans le navigateur</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-Setup.exe"><b>Windows</b></a> · <a href="https://github.com/PrimeSyntaxTiktok/TAPISNOIR/releases/latest/download/CARD_CHAOS-release.apk"><b>Android</b></a></p>
 
 <p align="center">
@@ -19,8 +19,17 @@
 | **Menteur** | 3 à 8 | Cartes posées face cachée, annonce d'une valeur, et un seul cri : MENTEUR ! |
 | **Bataille** | 2 à 4 | La plus forte carte gagne le pli ; égalité, c'est la bataille. |
 | **Petits chevaux** | 2 à 4 | Le plateau, le dé, les écuries et l'escalier vers le centre. |
+| **Belote** | 4 | Deux contre deux, atout, annonces et plis. |
+| **Dame de pique** | 3 à 4 | Fuir les cœurs et la dame de pique ; grand chelem possible. |
+| **Rami** | 2 à 6 | Suites et brelans, première pose à 51 points. |
+| **4 en ligne** | 2 | Quatre jetons alignés, en manches. |
+| **Dames** | 2 | Damier 10 × 10, prise obligatoire, rafle maximale, dames volantes. |
+| **Reversi** | 2 | Encadrer et retourner les pions adverses. |
+| **Morpion** | 2 | Cinq d'affilée sur une grille de 15 × 15. |
+| **Bataille navale** | 2 | Cinq navires chacun ; touché, on rejoue. |
+| **Yams** | 2 à 6 | Cinq dés, trois lancers, treize cases. |
 
-Chaque jeu a ses règles maison à cocher. Les anciens modes restent dans **Chaos**, avec la Coupe du Chaos.
+Chaque jeu de cartes a ses règles maison à cocher.
 
 ## Et aussi
 - En ligne (code, QR code, lien, parties rapides, classées), sur le même Wi-Fi (Android), ou hors ligne contre des bots de quatre niveaux.

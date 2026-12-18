@@ -33,6 +33,11 @@ String gameName(Game g) => switch (g) {
   Game.dame => tr('Dame de pique', 'Hearts'),
   Game.rami => tr('Rami', 'Rummy'),
   Game.puissance4 => tr('4 en ligne', 'Four in a Row'),
+  Game.dames => tr('Dames', 'Draughts'),
+  Game.reversi => 'Reversi',
+  Game.morpion => tr('Morpion', 'Gomoku'),
+  Game.navale => tr('Bataille navale', 'Battleships'),
+  Game.yams => 'Yams',
   Game.chaos => 'Chaos',
 };
 
@@ -47,6 +52,11 @@ String gameText(Game g) => switch (g) {
   Game.dame => tr('Fuis les cœurs. Et surtout la dame.', 'Dodge the hearts. And above all the queen.'),
   Game.rami => tr('Suites, brelans, et la main vide.', 'Runs, sets, and an empty hand.'),
   Game.puissance4 => tr('Quatre jetons alignés. Avant lui.', 'Four discs in a row. Before them.'),
+  Game.dames => tr('Prise obligatoire, rafles et dames volantes.', 'Forced captures, chains and flying kings.'),
+  Game.reversi => tr('Encadre, retourne, domine le plateau.', 'Outflank, flip, own the board.'),
+  Game.morpion => tr('Cinq d’affilée sur une grande grille.', 'Five in a row on a big board.'),
+  Game.navale => tr('Trouve sa flotte. Coule-la.', 'Find their fleet. Sink it.'),
+  Game.yams => tr('Cinq dés, trois lancers, treize cases.', 'Five dice, three rolls, thirteen boxes.'),
   Game.chaos => tr('Pouvoirs, événements et combinaisons.', 'Powers, events and combos.'),
 };
 
@@ -61,6 +71,11 @@ Color gameColor(Game g) => const [
   Color(0xFFD8326F),
   Color(0xFFFF8A1F),
   Color(0xFFF2C230),
+  Color(0xFFB07A45),
+  Color(0xFF12A15A),
+  Color(0xFFFF3B5C),
+  Color(0xFF2B8FD8),
+  Color(0xFFE9B949),
   C.violet,
 ][g.index];
 
@@ -236,6 +251,95 @@ void paintGame(Canvas c, Rect r, Game g) => inBox(c, r, () {
           );
         }
       }
+    case Game.dames:
+      final b = RRect.fromRectXY(const Rect.fromLTWH(6, 6, 88, 88), 10, 10);
+      c
+        ..drawRRect(b.shift(const Offset(0, 4)), fill(const Color(0x66000000)))
+        ..drawRRect(b, grad(b.outerRect, const [Color(0xFF8A5A33), Color(0xFF4A2C17)]))
+        ..save()
+        ..clipRRect(b.deflate(6));
+      for (var k = 0; k < 16; k++) {
+        c.drawRect(Rect.fromLTWH(12 + (k % 4) * 19, 12 + (k ~/ 4) * 19, 19, 19), fill((k % 4 + k ~/ 4).isOdd ? const Color(0xFF6B3E20) : const Color(0xFFE9D3AE)));
+      }
+      c.restore();
+      for (final (o, k) in const [(Offset(40, 40), Color(0xFF2B1F1A)), (Offset(62, 62), Color(0xFFF3E6C8))]) {
+        c
+          ..drawCircle(o + const Offset(0, 3), 15, fill(const Color(0x88000000)))
+          ..drawCircle(o, 15, grad(Rect.fromCircle(center: o, radius: 15), [shade(k, .35), k, shade(k, -.4)]))
+          ..drawCircle(o, 10, line(shade(k, k.computeLuminance() > .5 ? -.25 : .2), 2));
+      }
+      c
+        ..drawPath(svg('M53 66 L52 56 L57 60 L62 53 L67 60 L72 56 L71 66 Z'), grad(const Rect.fromLTWH(52, 53, 20, 13), const [Color(0xFFFFF1C9), C.gold, Color(0xFFB9781A)]))
+        ..drawPath(svg('M53 66 L52 56 L57 60 L62 53 L67 60 L72 56 L71 66 Z'), line(const Color(0xFF4A2C05), 1.2));
+    case Game.reversi:
+      final b = RRect.fromRectXY(const Rect.fromLTWH(8, 8, 84, 84), 10, 10);
+      c
+        ..drawRRect(b.shift(const Offset(0, 4)), fill(const Color(0x66000000)))
+        ..drawRRect(b, grad(b.outerRect, const [Color(0xFF15834F), Color(0xFF094A2B)]));
+      for (var i = 1; i < 4; i++) {
+        c
+          ..drawLine(Offset(8 + i * 21.0, 12), Offset(8 + i * 21.0, 88), line(const Color(0xFF07391F), 1.5))
+          ..drawLine(Offset(12, 8 + i * 21.0), Offset(88, 8 + i * 21.0), line(const Color(0xFF07391F), 1.5));
+      }
+      for (final (o, d) in const [(Offset(39.5, 39.5), true), (Offset(60.5, 60.5), true), (Offset(60.5, 39.5), false), (Offset(39.5, 60.5), false)]) {
+        final r = Rect.fromCircle(center: o, radius: 9);
+        c
+          ..drawCircle(o + const Offset(0, 2), 9, fill(const Color(0x88000000)))
+          ..drawCircle(o, 9, grad(r, d ? const [Color(0xFF4A505E), Color(0xFF050608)] : const [Colors.white, Color(0xFFBDB9AE)]));
+      }
+    case Game.morpion:
+      final b = RRect.fromRectXY(const Rect.fromLTWH(6, 6, 88, 88), 14, 14);
+      c
+        ..drawRRect(b.shift(const Offset(0, 4)), fill(const Color(0x66000000)))
+        ..drawRRect(b, grad(b.outerRect, const [Color(0xFF1A2033), Color(0xFF0A0C14)]));
+      for (var i = 1; i < 5; i++) {
+        c
+          ..drawLine(Offset(6 + i * 17.6, 12), Offset(6 + i * 17.6, 88), line(const Color(0x33FFFFFF), 1))
+          ..drawLine(Offset(12, 6 + i * 17.6), Offset(88, 6 + i * 17.6), line(const Color(0x33FFFFFF), 1));
+      }
+      Paint pen(Color k, double w, [bool glow = false]) => Paint()
+        ..color = glow ? k.withValues(alpha: .6) : k
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = glow ? const MaskFilter.blur(BlurStyle.normal, 4) : null;
+      final x = svg('M20 20 L40 40 M40 20 L20 40 M56 56 L76 76 M76 56 L56 76');
+      final o = Path()
+        ..addOval(Rect.fromCircle(center: const Offset(66, 31), radius: 11))
+        ..addOval(Rect.fromCircle(center: const Offset(31, 67), radius: 11));
+      c
+        ..drawPath(x, pen(const Color(0xFFFF3B5C), 9, true))
+        ..drawPath(x, pen(const Color(0xFFFF6B83), 6))
+        ..drawPath(o, pen(const Color(0xFF3BA8FF), 9, true))
+        ..drawPath(o, pen(const Color(0xFF6BC0FF), 6));
+    case Game.navale:
+      final b = RRect.fromRectXY(const Rect.fromLTWH(6, 6, 88, 88), 14, 14);
+      c
+        ..drawRRect(b.shift(const Offset(0, 4)), fill(const Color(0x66000000)))
+        ..drawRRect(b, grad(b.outerRect, const [Color(0xFF0F4C78), Color(0xFF061F36)]))
+        ..drawPath(svg('M10 36 Q20 30 30 36 Q40 42 50 36 Q60 30 70 36 Q80 42 90 36 M10 78 Q20 72 30 78 Q40 84 50 78 Q60 72 70 78 Q80 84 90 78'), line(const Color(0x3399D6FF), 2.5));
+      final hull = svg('M14 56 L86 56 L76 72 L24 72 Z');
+      c
+        ..drawPath(svg('M40 56 L40 44 L62 44 L62 56 Z M48 44 L48 34 L56 34 L56 44 Z'), grad(const Rect.fromLTWH(40, 34, 22, 22), const [Color(0xFFB7C2D3), Color(0xFF5E6B80)]))
+        ..drawPath(hull, grad(const Rect.fromLTWH(14, 56, 72, 16), const [Color(0xFF9AA7BC), Color(0xFF3E4A5E)]))
+        ..drawPath(hull, line(const Color(0xFF1C2330), 2))
+        ..drawCircle(
+          const Offset(70, 30),
+          14,
+          Paint()
+            ..color = const Color(0xCCFF6A1F)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        )
+        ..drawCircle(const Offset(70, 30), 8, grad(const Rect.fromLTWH(62, 22, 16, 16), const [Color(0xFFFFF1A8), Color(0xFFFF8A1F), Color(0xFFD62E1F)]));
+    case Game.yams:
+      paintDie(c, const Rect.fromLTWH(4, 30, 50, 50), 5);
+      c
+        ..save()
+        ..translate(70, 44)
+        ..rotate(.35)
+        ..translate(-24, -24);
+      paintDie(c, const Rect.fromLTWH(0, 0, 48, 48), 6);
+      c.restore();
     case Game.chaos:
       paintVortex(c, const Rect.fromLTWH(4, 4, 92, 92));
       c.drawCircle(const Offset(50, 50), 7, fill(Colors.white));
@@ -541,12 +645,21 @@ String statGoal(String stat, int n) => switch (stat) {
   'outs' => tr('Finir $n fois la main vide', 'Go out $n time${n > 1 ? 's' : ''}'),
   'ramis' => tr('Faire $n rami${n > 1 ? 's' : ''} d’un coup', 'Go out in one go $n time${n > 1 ? 's' : ''}'),
   'fours' => tr('Aligner $n fois quatre jetons', 'Connect four $n time${n > 1 ? 's' : ''}'),
+  'jumps' => tr('Prendre $n pion${n > 1 ? 's' : ''} aux dames', 'Capture $n piece${n > 1 ? 's' : ''} at Draughts'),
+  'kings' => tr('Mener $n pion${n > 1 ? 's' : ''} à dame', 'Crown $n king${n > 1 ? 's' : ''}'),
+  'flips' => tr('Retourner $n pions au Reversi', 'Flip $n discs at Reversi'),
+  'wipeouts' => tr('Ne laisser aucun pion $n fois', 'Wipe out the board $n time${n > 1 ? 's' : ''}'),
+  'fives' => tr('Aligner $n fois cinq', 'Make five in a row $n time${n > 1 ? 's' : ''}'),
+  'hits' => tr('Toucher $n fois un navire', 'Hit a ship $n time${n > 1 ? 's' : ''}'),
+  'sunk' => tr('Couler $n navire${n > 1 ? 's' : ''}', 'Sink $n ship${n > 1 ? 's' : ''}'),
+  'yams' => tr('Faire $n Yams', 'Roll $n Yams'),
+  'bonus' => tr('Décrocher $n fois la prime', 'Earn the bonus $n time${n > 1 ? 's' : ''}'),
   final s when s.startsWith('g.') => tr('Jouer $n partie${n > 1 ? 's' : ''} : ${_game(s)}', 'Play $n game${n > 1 ? 's' : ''}: ${_game(s)}'),
   final s when s.startsWith('v.') => tr('Gagner $n partie${n > 1 ? 's' : ''} : ${_game(s)}', 'Win $n game${n > 1 ? 's' : ''}: ${_game(s)}'),
   _ => stat,
 };
 
-String _game(String key) => gameName(Game.values.asNameMap()[key.substring(key.indexOf('.') + 1)] ?? Game.chaos);
+String _game(String key) => gameName(Game.values.asNameMap()[key.substring(key.indexOf('.') + 1)] ?? Game.quinze);
 
 String achievementName(String id) => switch (id) {
   'firstGame' => tr('Premiers pas', 'First steps'),
@@ -604,6 +717,16 @@ String achievementName(String id) => switch (id) {
   'outs25' => tr('Main vide', 'Empty hand'),
   'melds100' => tr('Bâtisseur', 'Builder'),
   'fours25' => tr('Aligneur', 'Lineup'),
+  'jumps50' => tr('Sauteur', 'Jumper'),
+  'kings10' => tr('Faiseur de dames', 'Kingmaker'),
+  'flips500' => tr('Retourneur', 'Flipper'),
+  'wipeout1' => tr('Table rase', 'Clean slate'),
+  'fives25' => tr('Cinq de cœur', 'High five'),
+  'sunk50' => tr('Amiral', 'Admiral'),
+  'hits200' => tr('Canonnier', 'Gunner'),
+  'yams1' => 'Yams !',
+  'yams10' => tr('Roi des dés', 'Dice king'),
+  'bonus10' => tr('Comptable', 'Bookkeeper'),
   final s when s.startsWith('play.') => '${tr('Habitué', 'Regular')} · ${_game(s)}',
   final s when s.startsWith('win.') => '${tr('Expert', 'Expert')} · ${_game(s)}',
   final s when s.startsWith('master.') => '${tr('Maître', 'Master')} · ${_game(s)}',
@@ -639,7 +762,11 @@ String errText(String code) {
     'needRank' => tr('Choisis la valeur à annoncer.', 'Pick the rank to announce.'),
     'deadRank' => tr('Cette valeur est sortie du jeu.', 'That rank is out of the game.'),
     'nothingToDoubt' => tr('Rien à contester.', 'Nothing to challenge.'),
-    'mustRoll' => tr('Lance le dé.', 'Roll the die.'),
+    'mustRoll' => tr('Lance d’abord.', 'Roll first.'),
+    'badMove' => tr('Coup impossible.', 'Illegal move.'),
+    'mustCapture' => tr('Prise obligatoire.', 'You must capture.'),
+    'taken' => tr('Case déjà jouée.', 'Already played.'),
+    'noRollLeft' => tr('Plus de lancer.', 'No roll left.'),
     'alreadyRolled' => tr('Choisis un cheval.', 'Pick a horse.'),
     'cannotMove' => tr('Ce cheval ne peut pas avancer.', 'That horse cannot move.'),
     'comboSize' => tr('Il faut le même nombre de cartes.', 'Same number of cards needed.'),

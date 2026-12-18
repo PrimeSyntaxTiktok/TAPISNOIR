@@ -18,7 +18,8 @@ const GAMES = {
   quinze: ['+15', '+15'], president: ['Président', 'President'], huit: ['8 américain', 'Crazy Eights'],
   menteur: ['Menteur', 'Liar'], bataille: ['Bataille', 'War'], chevaux: ['Petits chevaux', 'Ludo Horses'],
   belote: ['Belote', 'Belote'], dame: ['Dame de pique', 'Hearts'], rami: ['Rami', 'Rummy'],
-  puissance4: ['4 en ligne', 'Four in a Row'], chaos: ['Chaos', 'Chaos'],
+  puissance4: ['4 en ligne', 'Four in a Row'], dames: ['Dames', 'Draughts'], reversi: ['Reversi', 'Reversi'],
+  morpion: ['Morpion', 'Gomoku'], navale: ['Bataille navale', 'Battleships'], yams: ['Yams', 'Yams'],
 };
 // Délai minimal entre deux envois identiques, en secondes.
 const PAUSE = { turn: 25, invite: 20, public: 600, friend: 3600 };

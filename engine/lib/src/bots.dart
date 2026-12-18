@@ -4,6 +4,7 @@ library;
 
 import 'dart:math';
 
+import 'boards.dart';
 import 'cards.dart';
 import 'config.dart';
 import 'engine.dart';
@@ -12,6 +13,7 @@ import 'state.dart';
 
 part 'games/bots_games.dart';
 part 'games/bots_new.dart';
+part 'games/bots_boards.dart';
 
 /// Informations publiques nécessaires à une décision de tour.
 class _Sight {

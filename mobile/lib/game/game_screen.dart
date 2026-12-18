@@ -27,6 +27,7 @@ import 'geo.dart';
 import 'parts.dart';
 import 'results.dart';
 
+part 'boards.dart';
 part 'tables.dart';
 
 class _Banner {
@@ -75,7 +76,10 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   List<List<GameCard?>> _fronts = [];
   List<List<int>> _horses = [];
   List<List<GameCard>> _staged = [];
-  int? _col;
+  int? _col, _from;
+  int _held = 0;
+  (int, int, int)? _slide;
+  bool _tumble = false;
   int _chatSeen = 0, _unread = 0, _shake = 0, _tickAt = -1;
   bool _running = false, _menuOpen = false, _leaving = false, _celebrated = false;
   late final Timer _clock;
@@ -330,6 +334,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     for (final e in events) {
       if (!mounted) return;
       final g = _geo!, size = g.size, p = e.player, t = e.target, pile = g.pile.center;
+      if (_boardGames.contains(next.game) && await _boardEvent(e, next, commit)) continue;
       if (_newGames.contains(next.game) && await _newEvent(e, next, commit)) continue;
       switch (e.type) {
         case 'deal':
@@ -980,6 +985,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     // Touche physique : sur un clavier français, les chiffres demandent Maj.
     final k = e.logicalKey, hand = _hand, n = _digits.indexOf(e.physicalKey), right = k == LogicalKeyboardKey.arrowRight;
     final enter = k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter, space = k == LogicalKeyboardKey.space;
+    if (_boardGames.contains(v.game)) return _boardKey(v, n, space || enter);
     if (v.game == Game.puissance4) {
       if (!_canAct || !v.myTurn || n < 0 || n >= p4Cols) return false;
       _do({'a': 'drop', 'k': n, 'tn': v.turnNo});
@@ -1171,13 +1177,14 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ),
         if (v.game == Game.chevaux) ..._board(g, v),
         if (v.game == Game.puissance4) ..._p4Board(g, v),
+        if (_boardGames.contains(v.game)) ..._boardTable(g, v),
         _topBar(g, v),
         if (g.hasDeck) _deck(g, v),
         ...switch (v.game) {
           Game.menteur => _heapCards(g, v),
           Game.bataille || Game.belote || Game.dame => [if (v.game == Game.belote) ..._pileCards(g), ..._frontCards(g, v)],
           Game.rami => _ramiTable(g, v),
-          Game.chevaux || Game.puissance4 => const <Widget>[],
+          Game.chevaux || Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams => const <Widget>[],
           _ => _pileCards(g),
         },
         _status(g, v),
@@ -1209,7 +1216,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           switch (v.game) {
             Game.bataille => _myDeck(g, v),
             Game.chevaux => _dieBox(g, v),
-            Game.puissance4 => const SizedBox(),
+            Game.puissance4 || Game.dames || Game.reversi || Game.morpion || Game.navale || Game.yams => const SizedBox(),
             _ => _handView(g, v),
           },
           Positioned.fromRect(rect: g.actions, child: _actions(g, v)),
@@ -1429,9 +1436,10 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       if (v.rush > 0) ('${eventName(ChaosEvent.rush)} ${v.rush}', const Color(0xFFFF8A1F)),
       if (v.doublePower) ('×2', const Color(0xFFFF7A2E)),
       ..._newChips(v),
+      ..._boardChips(v),
     ];
-    final top = v.game == Game.chevaux || v.game == Game.puissance4
-        ? g.board.bottom + 4
+    final top = v.game == Game.chevaux || gridGame(v.game)
+        ? g.boardBottom + 4
         : v.game == Game.rami
         ? g.melds.bottom + 4
         : _isTrick
@@ -1485,7 +1493,7 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ),
           if (p.rank > 0 || p.lastRank > 0 && v.config.hierarchy)
             Positioned(top: -14, left: -2, child: PaintBox(26, (c, r) => paintTitle(c, r, titleOf(v.config, p.rank > 0 ? p.rank : p.lastRank, v.players.length)), id: 'me${p.rank}${p.lastRank}')),
-          if (v.game != Game.chevaux && v.game != Game.puissance4)
+          if (v.game != Game.chevaux && !gridGame(v.game))
             Positioned(
               bottom: 2,
               child: Container(
@@ -1636,6 +1644,8 @@ class GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       l = [Btn(tr('Annuler', 'Cancel'), () => setState(() => _targeting = null), color: C.panel2)];
     } else if (v.mustExchange) {
       l = [Btn('${tr('DONNER', 'GIVE')} ${_sel.length}/$_giveCount', _sel.length == _giveCount ? _give : null, color: C.gold)];
+    } else if (_boardActions(v) case final n?) {
+      l = n;
     } else if (_newActions(g, v) case final n?) {
       l = n;
     } else if (v.game == Game.bataille) {

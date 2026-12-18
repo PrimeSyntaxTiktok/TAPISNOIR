@@ -14,6 +14,7 @@ import '../ui/cards.dart';
 import '../ui/deck.dart';
 import '../ui/labels.dart';
 import '../ui/widgets.dart';
+import 'geo.dart';
 
 /// Anneau de temps autour de l'avatar du joueur actif.
 class TimerRing extends StatefulWidget {
@@ -127,7 +128,7 @@ class SeatView extends StatelessWidget {
               top: 3 * k,
               child: AvatarView(m?.avatar ?? 'robot', frame: m?.frame ?? 'plain', size: 50 * k, grey: !p.active || off),
             ),
-            if (p.active && view.game != Game.chevaux && view.game != Game.puissance4)
+            if (p.active && view.game != Game.chevaux && !gridGame(view.game))
               Positioned(
                 top: 32 * k,
                 left: 46 * k,

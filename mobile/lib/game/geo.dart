@@ -16,7 +16,7 @@ class TableGeo {
       _horses(w, h);
       return;
     }
-    if (game == Game.puissance4) {
+    if (gridGame(game)) {
       _grid(w, h);
       return;
     }
@@ -102,7 +102,7 @@ class TableGeo {
     meBox = me < 0 ? Rect.zero : Rect.fromCenter(center: stableOf(me).center, width: 62 * scale + 8, height: 68 * scale + 8);
   }
 
-  /// 4 en ligne : la grille au centre, l'adversaire au-dessus.
+  /// Jeux de plateau à grille (et Yams) : le plateau au centre, les adversaires au-dessus.
   void _grid(double w, double h) {
     final base = size.height - bottom;
     cardW = 60;
@@ -120,17 +120,58 @@ class TableGeo {
     hand = actions;
     sort = Rect.fromLTWH(size.width - right - 102, top + 6, 42, 42);
     seatSize = Size(80, 80) * scale;
-    final up = Rect.fromCenter(center: Offset(table.center.dx, table.top + seatSize.height / 2), width: seatSize.width, height: seatSize.height);
-    seatRects = [
-      for (var i = 0; i < seats; i++)
-        if (i == me || me < 0 && i == 0) meBox else up,
-    ];
-    final room = Rect.fromLTRB(table.left + (wide ? 6 : 20), table.top + seatSize.height + 6, table.right - (wide ? 6 : 20), table.bottom - (wide ? 6 : 24));
-    final u = min(room.width / p4Cols, room.height / (p4Rows + 1)).clamp(8.0, wide ? 96.0 : 70.0);
-    board = Rect.fromLTWH(room.center.dx - u * p4Cols / 2, room.top + u + (room.height - u * (p4Rows + 1)) / 2, u * p4Cols, u * p4Rows);
+    // Adversaires en rang au-dessus du plateau.
+    final mine = max(me, 0), row = [for (var k = 1; k < seats; k++) (mine + k) % seats];
+    seatRects = List.filled(seats, meBox);
+    for (final (k, i) in row.indexed) {
+      final x = table.left + table.width * (k + 1) / (row.length + 1);
+      seatRects[i] = Rect.fromCenter(center: Offset(x, table.top + seatSize.height / 2), width: seatSize.width, height: seatSize.height);
+    }
+    final room = Rect.fromLTRB(table.left + (wide ? 6 : 12), table.top + seatSize.height + 6, table.right - (wide ? 6 : 12), table.bottom - (wide ? 34 : 24));
+    board2 = Rect.zero;
+    switch (game) {
+      case Game.navale:
+        // La grille visée en grand, sa propre flotte en petit.
+        const small = .62;
+        if (wide) {
+          final u = min(room.width / (10 + .8 + 10 * small), room.height / 10);
+          final x0 = room.center.dx - u * (10 + .8 + 10 * small) / 2, y0 = room.center.dy - u * 5;
+          board2 = Rect.fromLTWH(x0, y0 + u * 10 * (1 - small), u * 10 * small, u * 10 * small);
+          board = Rect.fromLTWH(x0 + u * (10 * small + .8), y0, u * 10, u * 10);
+        } else {
+          final u = min(room.width / 10, room.height / (10 + .5 + 10 * small));
+          final y0 = room.center.dy - u * (10 + .5 + 10 * small) / 2;
+          board = Rect.fromLTWH(room.center.dx - u * 5, y0, u * 10, u * 10);
+          board2 = Rect.fromLTWH(room.center.dx - u * 5 * small, y0 + u * 10.5, u * 10 * small, u * 10 * small);
+        }
+      case Game.yams:
+        // Les dés, puis la feuille de marque.
+        if (wide) {
+          final sw = min(room.width * .56, 120 + 84.0 * seats);
+          board = Rect.fromLTWH(room.right - sw, room.top, sw, room.height - 44);
+          final dw = min(room.width - sw - 24, 430.0);
+          board2 = Rect.fromCenter(center: Offset((room.left + board.left) / 2, room.center.dy), width: dw, height: dw / 5 * 1.25);
+        } else {
+          final d = min(room.width / 5.6, 70.0);
+          board2 = Rect.fromLTWH(room.left, room.top, room.width, d * 1.25);
+          board = Rect.fromLTRB(room.left, board2.bottom + 10, room.right, room.bottom);
+        }
+      default:
+        final (cols, rows, head) = switch (game) {
+          Game.dames => (damesN, damesN, 0),
+          Game.reversi => (reversiN, reversiN, 0),
+          Game.morpion => (morpionN, morpionN, 0),
+          _ => (p4Cols, p4Rows, 1),
+        };
+        final u = min(room.width / cols, room.height / (rows + head)).clamp(8.0, wide ? 96.0 : 70.0);
+        board = Rect.fromLTWH(room.center.dx - u * cols / 2, room.top + u * head + (room.height - u * (rows + head)) / 2, u * cols, u * rows);
+    }
     pile = deck = Rect.fromCenter(center: board.center, width: 1, height: 1);
     pileW = 1;
   }
+
+  /// Bas du plateau (et du second plateau s'il y en a un).
+  double get boardBottom => max(board.bottom, board2.bottom);
 
   /// Coin du plateau vu par ce joueur : il a toujours son écurie en bas à gauche.
   int cornerOf(int seat) => (horseCorner(seat, seats) - (me < 0 ? 2 : horseCorner(me, seats)) + 2) % 4;
@@ -147,6 +188,9 @@ class TableGeo {
   final Game game;
   late final Rect board;
 
+  /// Bataille navale : sa propre flotte. Yams : les dés.
+  Rect board2 = Rect.zero;
+
   /// Rami : zone des combinaisons posées.
   Rect melds = Rect.zero;
   final int seats, me;
@@ -157,7 +201,7 @@ class TableGeo {
   late final Rect hand, actions, meBox, sort, table, pile, deck;
   late final List<Rect> seatRects;
 
-  Offset seatCenter(int seat) => seat == me && game != Game.chevaux && game != Game.puissance4 ? Offset(hand.center.dx, hand.center.dy) : seatRects[seat].center;
+  Offset seatCenter(int seat) => seat == me && game != Game.chevaux && !gridGame(game) ? Offset(hand.center.dx, hand.center.dy) : seatRects[seat].center;
 
   // Places dans le sens horaire, en partant du voisin de gauche.
   static const List<List<(double, double)>> _tall = [
@@ -237,3 +281,6 @@ Set<int> nextSelection(GameView v, Set<int> sel, GameCard c) {
   final keep = v.hand.where((x) => sel.contains(x.id) && !x.isPower && x.value == c.value);
   return {...keep.take(v.config.maxCombo - 1).map((x) => x.id), c.id};
 }
+
+/// Jeux joués sur une grille, sans main : 4 en ligne, Dames, Reversi, Morpion, Bataille navale, Yams.
+bool gridGame(Game g) => const {Game.puissance4, Game.dames, Game.reversi, Game.morpion, Game.navale, Game.yams}.contains(g);

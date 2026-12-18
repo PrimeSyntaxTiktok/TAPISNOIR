@@ -34,21 +34,8 @@ class _RulesScreenState extends State<RulesScreen> {
       children: [
         SizedBox(
           height: 46,
-          child: ListView(scrollDirection: Axis.horizontal, children: [for (final g in Game.values) chip(_mode.game == g ? _mode : modesOf(g).first, gameName(g), _mode.game == g, gameColor(g))]),
+          child: ListView(scrollDirection: Axis.horizontal, children: [for (final g in boxGames) chip(_mode.game == g ? _mode : modesOf(g).first, gameName(g), _mode.game == g, gameColor(g))]),
         ),
-        if (_mode.game == Game.chaos) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final m in modesOf(Game.chaos))
-                  if (m != GameMode.custom || widget.config?.mode == m) chip(m, modeName(m), m == _mode, modeColor(m)),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -86,7 +73,12 @@ class _RulesScreenState extends State<RulesScreen> {
     );
     final facts = switch (c.game) {
       Game.chevaux => [('${c.seats}', tr('joueurs', 'players')), ('${c.handSize}', tr('chevaux', 'horses')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
-      Game.puissance4 => [('2', tr('joueurs', 'players')), ('${c.rounds}', tr('manches', 'rounds')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      Game.puissance4 ||
+      Game.dames ||
+      Game.reversi ||
+      Game.morpion ||
+      Game.navale => [('2', tr('joueurs', 'players')), ('${c.rounds}', c.rounds == 1 ? tr('manche', 'round') : tr('manches', 'rounds')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
+      Game.yams => [('${c.seats}', tr('joueurs', 'players')), ('13', tr('cases', 'boxes')), ('${c.turnSeconds} s', tr('par tour', 'per turn'))],
       Game.bataille ||
       Game.president ||
       Game.menteur ||
@@ -251,6 +243,77 @@ class _RulesScreenState extends State<RulesScreen> {
           tr('Le perdant commence la manche suivante.', 'The loser starts the next round.'),
         ]),
       ],
+      Game.dames => [
+        Section(tr('JOUER', 'PLAYING')),
+        points([
+          tr('Damier de 10 × 10, 20 pions chacun, sur les cases foncées.', '10 × 10 board, 20 pieces each, on dark squares.'),
+          tr('Un pion avance d’une case en diagonale.', 'A man moves one square diagonally forward.'),
+          tr(
+            'Il prend en sautant par-dessus une pièce adverse, en avant comme en arrière, et enchaîne les sauts.',
+            'It captures by jumping over an enemy piece, forward or backward, and chains jumps.',
+          ),
+        ]),
+        Section(tr('PRISES', 'CAPTURES')),
+        points([
+          tr('La prise est obligatoire, et il faut choisir la rafle qui prend le plus de pièces.', 'Capturing is mandatory, and you must take the most pieces possible.'),
+          tr('Un pion qui finit sur la dernière rangée devient dame.', 'A man ending on the last row becomes a king.'),
+          tr('La dame vole sur toute la diagonale, pour avancer comme pour prendre.', 'A king flies along the whole diagonal, to move and to capture.'),
+          tr(
+            'Perd celui qui n’a plus de pièce ou plus de coup. Après 50 coups sans prise ni pion avancé, le matériel décide.',
+            'You lose with no piece or no move left. After 50 moves without capture or man move, material decides.',
+          ),
+        ]),
+      ],
+      Game.reversi => [
+        Section(tr('JOUER', 'PLAYING')),
+        points([
+          tr(
+            'Pose un pion qui encadre une ou plusieurs lignes de pions adverses : ils se retournent à ta couleur.',
+            'Place a disc that outflanks one or more lines of enemy discs: they flip to your color.',
+          ),
+          tr('En ligne, en colonne ou en diagonale, plusieurs directions à la fois.', 'In rows, columns or diagonals, several directions at once.'),
+          tr('Sans coup possible, tu passes.', 'With no legal move, you pass.'),
+          tr('Quand plus personne ne peut jouer, le plus de pions gagne.', 'When nobody can play, the most discs wins.'),
+        ]),
+      ],
+      Game.morpion => [
+        Section(tr('JOUER', 'PLAYING')),
+        points([
+          tr('Grille de 15 × 15. Chacun pose sa marque à son tour : croix ou rond.', '15 × 15 board. Each player places their mark in turn: cross or nought.'),
+          tr('Cinq d’affilée, en ligne, en colonne ou en diagonale : manche gagnée.', 'Five in a row, column or diagonal: round won.'),
+          tr('Grille pleine sans cinq : le second joueur l’emporte.', 'Full board with no five: the second player wins.'),
+          tr('Le perdant commence la manche suivante.', 'The loser starts the next round.'),
+        ]),
+      ],
+      Game.navale => [
+        Section(tr('FLOTTE', 'FLEET')),
+        points([
+          tr(
+            'Chacun a cinq navires sur une grille de 10 × 10 : 5, 4, 3, 3 et 2 cases. Ils ne se touchent pas.',
+            'Each player has five ships on a 10 × 10 grid: 5, 4, 3, 3 and 2 squares. They never touch.',
+          ),
+        ]),
+        Section(tr('TIRER', 'FIRING')),
+        points([
+          tr('Vise une case de la grille adverse.', 'Aim at a square on the enemy grid.'),
+          tr('Touché : tu rejoues. À l’eau : la main passe.', 'Hit: play again. Miss: the turn passes.'),
+          tr('Le premier qui coule toute la flotte adverse gagne.', 'First to sink the whole enemy fleet wins.'),
+        ]),
+      ],
+      Game.yams => [
+        Section(tr('LANCER', 'ROLLING')),
+        points([
+          tr('Trois lancers par tour. Entre deux lancers, garde les dés que tu veux.', 'Three rolls per turn. Between rolls, keep the dice you want.'),
+          tr('Puis inscris ton score dans une case libre, même à zéro.', 'Then score in a free box, even for zero.'),
+        ]),
+        Section(tr('CASES', 'BOXES')),
+        points([
+          tr('As à Six : la somme des dés de ce chiffre. 63 ou plus au total : prime de 35.', 'Ones to Sixes: the sum of those dice. 63 or more in total: 35 bonus.'),
+          tr('Brelan et carré : la somme des cinq dés.', 'Three and four of a kind: the sum of all five dice.'),
+          tr('Full 25, petite suite 30, grande suite 40, Yams 50, chance : la somme.', 'Full house 25, small straight 30, large straight 40, Yams 50, chance: the sum.'),
+          tr('Les treize cases remplies, le plus gros total gagne.', 'With all thirteen boxes filled, the highest total wins.'),
+        ]),
+      ],
       Game.chaos => const [],
     };
     return Screen(
@@ -281,7 +344,7 @@ class _RulesScreenState extends State<RulesScreen> {
     );
   }
 
-  late GameMode _mode = widget.config?.mode ?? GameMode.quinze;
+  late GameMode _mode = widget.config?.mode.game == Game.chaos ? GameMode.quinze : widget.config?.mode ?? GameMode.quinze;
 
   @override
   Widget build(BuildContext context) {

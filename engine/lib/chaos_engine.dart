@@ -1,5 +1,6 @@
 library;
 
+export 'src/boards.dart';
 export 'src/bots.dart';
 export 'src/cards.dart';
 export 'src/client.dart';

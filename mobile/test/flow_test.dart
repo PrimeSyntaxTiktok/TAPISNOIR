@@ -9,8 +9,6 @@ import 'package:card_chaos/game/game_screen.dart';
 import 'package:card_chaos/main.dart';
 import 'package:card_chaos/screens/cup.dart';
 import 'package:card_chaos/screens/lobby.dart';
-import 'package:card_chaos/screens/tutorial.dart';
-import 'package:card_chaos/ui/cards.dart';
 import 'package:chaos_engine/chaos_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,67 +30,6 @@ void main() {
     await live(t, 600);
     return k;
   }
-
-  testWidgets('tutoriel : les quatorze étapes', (t) async {
-    await t.runAsync(bootApp);
-    final k = await open(t, const TutorialScreen());
-    Finder card(int id) => find.byWidgetPredicate((w) => w is CardView && w.card?.id == id);
-    Future<void> tap(Finder f) async {
-      await t.tap(f.last);
-      await live(t, 250);
-    }
-
-    Future<void> step(int n) async {
-      for (var i = 0; i < 40 && find.text('$n/14').evaluate().isEmpty; i++) {
-        await live(t, 100);
-      }
-      expect(find.text('$n/14'), findsOneWidget);
-      await live(t, 400);
-      await shot(t, find.byKey(k), 'parcours/tuto_${'$n'.padLeft(2, '0')}');
-    }
-
-    Future<void> play(List<int> ids) async {
-      for (final i in ids) {
-        await tap(card(i));
-      }
-      await tap(find.text('JOUER'));
-    }
-
-    await step(1);
-    await tap(card(0));
-    await step(2);
-    await play([1]); // Bleu 5 sur rouge 7 : refusé, on reste sur l'étape.
-    await live(t, 1200);
-    expect(find.text('2/14'), findsOneWidget);
-    await tap(card(1));
-    await play([0]);
-    await step(3);
-    await play([2]);
-    await step(4);
-    await play([0, 1]);
-    await step(5);
-    await play([0, 1, 2]);
-    await step(6);
-    await play([0, 1, 2, 3]);
-    await step(7);
-    await tap(find.text('PASSER'));
-    await step(8);
-    await tap(find.text('PIOCHER'));
-    await tap(find.text('JOUER'));
-    await step(9);
-    await play([0]);
-    await step(10);
-    await tap(find.text('BOUCLIER').last);
-    await step(11);
-    await play([0]);
-    await step(12);
-    await tap(find.text('CHAOS !'));
-    await step(13);
-    await play([1]);
-    await step(14);
-    await t.pumpWidget(const SizedBox());
-    await t.pump(const Duration(seconds: 10));
-  });
 
   testWidgets('coupe : du quart de finale au classement', timeout: const Timeout(Duration(minutes: 9)), (t) async {
     await t.runAsync(bootApp);

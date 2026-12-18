@@ -1,5 +1,9 @@
 # Historique
 
+## 3.0.0
+- Cinq nouveaux jeux : Dames, Reversi, Morpion, Bataille navale, Yams, avec leurs bots, succès et défis.
+- Le jeu Chaos est retiré ; la Coupe se joue au +15.
+
 ## 2.3.0
 - Inviter ses amis directement : depuis le salon, la liste d’amis ou la fiche d’un ami, avec choix du jeu.
 
